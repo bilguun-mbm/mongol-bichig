@@ -5,6 +5,7 @@ import {
   NNBSP,
   analyzeCyrillicWord,
   analyzeTraditionalWord,
+  grammarRules,
   translateText,
 } from '../src/engine/morphology.js';
 
@@ -119,7 +120,27 @@ check('Reverse Traditional -> Cyrillic & NNBSP sentence preservation', () => {
   assert.equal(tr.outputText, 'монгол улсын түүх');
 });
 
-// 7. Zero-English UI шалгалт
+// 6b. Олон өгүүлбэр ба цогцолбор (Paragraph + Mongolian punctuation)
+check('Multi-sentence & paragraph translation', () => {
+  const para = 'Монгол улсын түүх, соёл.\n\nӨвөг дээдэс маань эрдэм мэдлэгээ хадгалж ирсэн билээ.';
+  const res = translateText(para, 'cyr-to-trad');
+  assert.ok(res.outputText.includes('\u1802'), 'Expected Mongolian comma ᠂');
+  assert.ok(res.outputText.includes('\u1803'), 'Expected Mongolian full stop ᠃');
+  assert.ok(res.outputText.includes('\n\n'), 'Expected paragraph break preserved');
+  const roundTrip = translateText(res.outputText, 'trad-to-cyr');
+  assert.ok(roundTrip.outputText.includes(','));
+  assert.ok(roundTrip.outputText.includes('.'));
+});
+
+// 6c. Дэвсгэр үсгийн дүрмийн сан
+check('Devsger useg grammar data', () => {
+  assert.ok(grammarRules.devsgerUseg);
+  assert.equal(grammarRules.devsgerUseg.soft.length, 4);
+  assert.equal(grammarRules.devsgerUseg.hard.length, 5);
+  assert.ok(grammarRules.devsgerUseg.nonCodaRule.letters.length >= 6);
+});
+
+// 7. Zero-English UI шалгалт (хэрэглэгчийн хүссэн Perspo. логоноос бусад)
 check('Zero-English UI check in components and index.html', () => {
   const uiFiles = [
     path.resolve('index.html'),
@@ -133,7 +154,7 @@ check('Zero-English UI check in components and index.html', () => {
     const visibleMatches = [...content.matchAll(/(?:placeholder|title|aria-label)=["']([^"']+)["']|>([^<>{}\n]+)</g)];
     for (const m of visibleMatches) {
       const txt = (m[1] || m[2] || '').trim();
-      if (!txt) continue;
+      if (!txt || txt === 'Perspo') continue;
       assert.ok(
         !forbiddenEnglishUiWords.test(txt),
         `Found English UI text "${txt}" in ${path.basename(filePath)}`

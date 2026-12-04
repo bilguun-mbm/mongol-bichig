@@ -1,82 +1,186 @@
 @import "tailwindcss";
 
 :root {
-  --bg-parchment: #f8f5ee;
-  --bg-card: #ffffff;
-  --border-warm: #e5dec9;
-  --ink-primary: #1c1917;
-  --ink-muted: #57534e;
-  --accent-lapis: #1d4e89;
-  --accent-ochre: #c2831a;
-  --accent-seal: #b91c1c;
-  --accent-jade: #047857;
+  --bg-canvas: #f7f2e7;
+  --bg-surface: #fbf8f1;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #efe8d8;
+  --ink-primary: #1a1612;
+  --ink-secondary: #42392f;
+  --ink-muted: #706353;
+  --line-hairline: #ddd2bc;
+  --line-strong: #c6b595;
+  --accent-lapis: #1b497e;
+  --accent-gold: #b87a14;
+  --accent-seal: #a91d1d;
+  --accent-jade: #0d6e52;
+  --glass-bg: rgba(255, 251, 244, 0.56);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-shadow: rgba(26, 22, 18, 0.14);
 }
 
+[data-theme="dark"] {
+  --bg-canvas: #0c1018;
+  --bg-surface: #121824;
+  --bg-elevated: #171f2e;
+  --bg-subtle: #1c2638;
+  --ink-primary: #f2ece1;
+  --ink-secondary: #cfc5b3;
+  --ink-muted: #988e7d;
+  --line-hairline: #273247;
+  --line-strong: #3a4966;
+  --accent-lapis: #69a7f0;
+  --accent-gold: #e5a93b;
+  --accent-seal: #e25555;
+  --accent-jade: #34c79b;
+  --glass-bg: rgba(22, 31, 48, 0.62);
+  --glass-border: rgba(235, 220, 190, 0.22);
+  --glass-shadow: rgba(0, 0, 0, 0.5);
+}
+
+html,
 body {
-  font-family: 'Noto Sans', system-ui, -apple-system, sans-serif;
-  background-color: var(--bg-parchment);
+  background-color: var(--bg-canvas);
   color: var(--ink-primary);
+  font-family: 'Noto Sans', system-ui, -apple-system, sans-serif;
 }
 
 .font-serif-mn {
   font-family: 'Noto Serif', 'Times New Roman', serif;
 }
 
+/* Жинхэнэ холбоотой босоо бичлэг — font-feature-settings: normal нь HarfBuzz-ийн init/medi/fina холболтыг эвдэхгүй! */
 .mongol-vertical {
   font-family: 'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif;
   writing-mode: vertical-lr;
   text-orientation: sideways;
-  font-feature-settings: "ccmp" 1, "locl" 1, "init" 1, "medi" 1, "fina" 1, "isol" 1, "liga" 1, "calt" 1;
-  line-height: 1.65;
-  letter-spacing: 0.01em;
+  font-feature-settings: normal;
+  font-variant-ligatures: normal;
+  font-synthesis: none;
+  letter-spacing: 0;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  word-break: keep-all;
 }
 
 .mongol-font-print {
   font-family: 'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif;
-  color: #1c1917;
+  color: var(--ink-primary);
+}
+
+.mongol-font-classic {
+  font-family: 'Mongolian Baiti', 'Noto Sans Mongolian', serif;
+  color: var(--ink-primary);
 }
 
 .mongol-font-brush {
   font-family: 'Mongolian Baiti', 'Noto Sans Mongolian', serif;
-  color: #2c1e16;
+  color: var(--ink-primary);
   font-weight: 500;
-  text-shadow: 0.4px 0.4px 0px rgba(44, 30, 22, 0.14);
+  text-shadow: 0.45px 0.45px 0px rgba(184, 122, 20, 0.2);
+}
+
+.mongol-inline {
+  font-family: 'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif;
+  font-feature-settings: normal;
+  font-synthesis: none;
+  letter-spacing: 0;
 }
 
 .calligraphy-paper {
-  background-color: #fbf7ed;
+  background-color: var(--bg-surface);
   background-image:
     repeating-linear-gradient(
       90deg,
       transparent,
       transparent 43px,
-      rgba(194, 131, 26, 0.14) 43px,
-      rgba(194, 131, 26, 0.14) 44px
+      rgba(184, 122, 20, 0.16) 43px,
+      rgba(184, 122, 20, 0.16) 44px
     );
 }
 
-.mongol-inline {
-  font-family: 'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif;
+/* Сонгодог монгол хуудасны булангийн хээ */
+.mongol-corner-frame {
+  position: relative;
 }
 
-/* Custom warm horizontal scrollbar for vertical-lr containers */
+.mongol-corner-frame::before,
+.mongol-corner-frame::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: var(--accent-gold);
+  opacity: 0.72;
+}
+
+.mongol-corner-frame::before {
+  top: 0;
+  left: 0;
+  border-top: 2px solid var(--accent-gold);
+  border-left: 2px solid var(--accent-gold);
+}
+
+.mongol-corner-frame::after {
+  bottom: 0;
+  right: 0;
+  border-bottom: 2px solid var(--accent-gold);
+  border-right: 2px solid var(--accent-gold);
+}
+
+/* View Transition API — Бүтэн дэлгэцийн цацраг хэлбэрийн (radial) шилжилт */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+@keyframes radialFallbackExpand {
+  from {
+    clip-path: circle(0px at var(--rx, 50%) var(--ry, 0%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--rx, 50%) var(--ry, 0%));
+  }
+}
+
+.radial-fallback-overlay {
+  animation: radialFallbackExpand 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Шингэн шил (Agentic Liquid Glass) */
+.liquid-glass-surface {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 18px 42px -12px var(--glass-shadow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -8px 20px rgba(184, 122, 20, 0.08);
+}
+
+/* Нарийн хэвтээ/босоо гүйлгэх зурвас */
 .scroll-parchment::-webkit-scrollbar {
-  height: 8px;
-  width: 8px;
+  height: 7px;
+  width: 7px;
 }
 
 .scroll-parchment::-webkit-scrollbar-track {
-  background: #f1ece0;
-  border-radius: 9999px;
+  background: var(--bg-subtle);
 }
 
 .scroll-parchment::-webkit-scrollbar-thumb {
-  background: #d1c4a8;
-  border-radius: 9999px;
-}
-
-.scroll-parchment::-webkit-scrollbar-thumb:hover {
-  background: #b6a481;
+  background: var(--line-strong);
 }
 
 @keyframes ulziiSpin {

@@ -10,13 +10,14 @@ const QUICK_EXAMPLES = [
   { group: 'Ижил бичлэг', items: ['хар', 'хана', 'эр'] },
 ];
 
-const QUICK_SENTENCE = 'Монгол улсын түүх, соёл, уламжлалт бичиг ба баатарлаг ард түмэн';
+const QUICK_PARAGRAPH =
+  'Монгол улсын түүх, соёл, уламжлалт бичиг ба баатарлаг ард түмэн.\nӨвөг дээдэс маань эрдэм мэдлэг, төрөлх хэл бичгээ нандигнан хадгалж ирсэн билээ.';
 
 const TRAD_PALETTE = [
   'ᠠ', 'ᠡ', 'ᠢ', 'ᠣ', 'ᠤ', 'ᠥ', 'ᠦ',
   'ᠨ', 'ᠩ', 'ᠪ', 'ᠫ', 'ᠬ', 'ᠭ', 'ᠮ',
   'ᠯ', 'ᠰ', 'ᠱ', 'ᠲ', 'ᠳ', 'ᠴ', 'ᠵ',
-  'ᠶ', 'ᠷ', 'ᠸ', '᠎', ' ',
+  'ᠶ', 'ᠷ', 'ᠸ', '᠂', '᠃', '᠎', ' ',
 ];
 
 export default function Translator({
@@ -27,13 +28,12 @@ export default function Translator({
   fontStyle,
 }) {
   const [copied, setCopied] = useState(false);
-  const [textSize, setTextSize] = useState('lg'); // 'md' | 'lg' | 'xl'
+  const [textSize, setTextSize] = useState('lg');
   const [showPalette, setShowPalette] = useState(false);
   const [selectedHomographs, setSelectedHomographs] = useState({});
 
   const result = useMemo(() => translateText(inputText, direction), [inputText, direction]);
 
-  // Хэрэв хэрэглэгч ижил бичлэгтэй үгийн хувилбар сонгосон бол гаралтын текстийг шинэчилнэ
   const effectiveOutput = useMemo(() => {
     const chosenKeys = Object.keys(selectedHomographs);
     if (chosenKeys.length === 0) return result.outputText;
@@ -48,15 +48,14 @@ export default function Translator({
         continue;
       }
       const tok = result.tokens[mIdx];
-      // meaningfulTokens дахь индексийг олох
-      const meaningfulIndex = result.tokens
-        .slice(0, mIdx + 1)
-        .filter((t) => !t.isPunctuation && t.segments?.length > 0).length - 1;
+      const meaningfulIndex =
+        result.tokens
+          .slice(0, mIdx + 1)
+          .filter((t) => !t.isPunctuation && t.segments?.length > 0).length - 1;
 
       const choice = selectedHomographs[meaningfulIndex];
       if (choice && tok && !tok.isPunctuation) {
-        const [, chosenTrad] = choice.split(':');
-        const chosenCyr = choice.split(':')[0];
+        const [chosenCyr, chosenTrad] = choice.split(':');
         out.push(direction === 'cyr-to-trad' ? chosenTrad.replace(/^\u202F/, '') : chosenCyr);
       } else {
         out.push(tok ? tok.output : part);
@@ -101,24 +100,29 @@ export default function Translator({
 
   const sizeClass =
     textSize === 'xl' ? 'text-4xl' : textSize === 'lg' ? 'text-3xl' : 'text-2xl';
-  const fontClass = fontStyle === 'brush' ? 'mongol-font-brush' : 'mongol-font-print';
+  const fontClass =
+    fontStyle === 'brush'
+      ? 'mongol-font-brush'
+      : fontStyle === 'classic'
+      ? 'mongol-font-classic'
+      : 'mongol-font-print';
 
   return (
     <div className="space-y-6">
-      {/* Дээд удирдлагын самбар: Чиглэл солих ба Түргэн жишээ */}
-      <div className="bg-white rounded-2xl border border-[#E5DEC9] p-4 sm:p-5 shadow-sm space-y-4">
+      {/* Сонгодог удирдлагын зурвас (Нэгдмэл хуудасны загвар) */}
+      <div className="border-y border-[var(--line-hairline)] bg-[var(--bg-surface)] px-4 sm:px-5 py-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 bg-[#F8F5EE] p-1.5 rounded-xl border border-[#E5DEC9]">
+          <div className="flex items-center border border-[var(--line-hairline)] bg-[var(--bg-canvas)] divide-x divide-[var(--line-hairline)]">
             <button
               type="button"
               onClick={() => {
                 setDirection('cyr-to-trad');
                 setSelectedHomographs({});
               }}
-              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 direction === 'cyr-to-trad'
-                  ? 'bg-[#1D4E89] text-white shadow-sm'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
+                  ? 'bg-[var(--accent-lapis)] text-white'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
               Кирилл → Үндэсний бичиг
@@ -128,7 +132,7 @@ export default function Translator({
               onClick={handleSwapDirection}
               title="Чиглэл солих"
               aria-label="Орчуулах чиглэл солих"
-              className="p-2 rounded-lg text-[#57534E] hover:bg-white hover:text-[#1D4E89] transition-colors cursor-pointer"
+              className="px-2.5 py-2 text-[var(--ink-muted)] hover:text-[var(--accent-lapis)] transition-colors cursor-pointer"
             >
               <ArrowLeftRight className="w-4 h-4" />
             </button>
@@ -138,10 +142,10 @@ export default function Translator({
                 setDirection('trad-to-cyr');
                 setSelectedHomographs({});
               }}
-              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                 direction === 'trad-to-cyr'
-                  ? 'bg-[#1D4E89] text-white shadow-sm'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
+                  ? 'bg-[var(--accent-lapis)] text-white'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
               Үндэсний бичиг → Кирилл
@@ -150,19 +154,19 @@ export default function Translator({
 
           <button
             type="button"
-            onClick={() => handleExampleClick(QUICK_SENTENCE)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-[#FBF8F1] border border-[#E5DEC9] text-[#8F5D0B] hover:border-[#C2831A] transition-colors cursor-pointer"
+            onClick={() => handleExampleClick(QUICK_PARAGRAPH)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[var(--accent-gold)]/50 bg-[var(--bg-canvas)] text-xs font-semibold text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/10 transition-colors cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Жишээ өгүүлбэр турших
+            Цогцолбор өгүүлбэр турших
           </button>
         </div>
 
         {/* Түргэн жишээ үгс */}
-        <div className="space-y-2 pt-1">
+        <div className="space-y-1.5 pt-1 border-t border-[var(--line-hairline)]/60">
           {QUICK_EXAMPLES.map((group) => (
-            <div key={group.group} className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-[#786B59] min-w-[96px]">
+            <div key={group.group} className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold text-[var(--ink-muted)] min-w-[96px]">
                 {group.group}:
               </span>
               {group.items.map((word) => (
@@ -170,10 +174,10 @@ export default function Translator({
                   key={word}
                   type="button"
                   onClick={() => handleExampleClick(word)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 text-xs border-b-2 transition-colors cursor-pointer ${
                     inputText.trim() === word
-                      ? 'bg-[#1D4E89] text-white border-[#1D4E89]'
-                      : 'bg-[#F8F5EE] text-[#44403C] border-[#E5DEC9] hover:bg-white hover:border-[#1D4E89]/40'
+                      ? 'border-[var(--accent-lapis)] text-[var(--accent-lapis)] font-bold'
+                      : 'border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {word}
@@ -184,23 +188,23 @@ export default function Translator({
         </div>
       </div>
 
-      {/* Орчуулагчийн хоёр багана (Bento Grid) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {/* Сонгодог хоёр хуудас шиг залгагдсан талбар (Ирмэггүй нэгдмэл хүрээ) */}
+      <div className="mongol-corner-frame grid grid-cols-1 lg:grid-cols-12 border border-[var(--line-hairline)] bg-[var(--bg-surface)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--line-hairline)]">
         {/* Оролтын талбар */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E5DEC9] shadow-sm flex flex-col overflow-hidden">
-          <div className="px-4 py-3 bg-[#FBF8F1] border-b border-[#E5DEC9] flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#1C1917]">
+        <div className="lg:col-span-6 flex flex-col">
+          <div className="px-4 py-2.5 border-b border-[var(--line-hairline)] bg-[var(--bg-subtle)]/40 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--ink-primary)]">
               {direction === 'cyr-to-trad' ? 'Кирилл монгол бичвэр' : 'Үндэсний бичиг (Босоо / Юникод)'}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               {direction === 'trad-to-cyr' && (
                 <button
                   type="button"
                   onClick={() => setShowPalette((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border cursor-pointer ${
                     showPalette
-                      ? 'bg-[#1D4E89] text-white border-[#1D4E89]'
-                      : 'bg-white text-[#44403C] border-[#E5DEC9]'
+                      ? 'bg-[var(--accent-lapis)] text-white border-transparent'
+                      : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--line-hairline)]'
                   }`}
                 >
                   <Keyboard className="w-3.5 h-3.5" />
@@ -213,7 +217,7 @@ export default function Translator({
                   setInputText('');
                   setSelectedHomographs({});
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-[#57534E] border border-[#E5DEC9] hover:text-[#B91C1C] cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[var(--bg-canvas)] text-[var(--ink-muted)] border border-[var(--line-hairline)] hover:text-[var(--accent-seal)] cursor-pointer"
               >
                 <Eraser className="w-3.5 h-3.5" />
                 Цэвэрлэх
@@ -222,14 +226,14 @@ export default function Translator({
           </div>
 
           {direction === 'trad-to-cyr' && showPalette && (
-            <div className="p-3 bg-[#F8F5EE] border-b border-[#E5DEC9] flex flex-wrap gap-1.5">
+            <div className="p-3 bg-[var(--bg-canvas)] border-b border-[var(--line-hairline)] flex flex-wrap gap-1">
               {TRAD_PALETTE.map((ch, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setInputText((prev) => prev + ch)}
                   title={ch === ' ' ? 'Салж бичих зай (U+202F)' : ch === '᠎' ? 'Орхиц (U+180E)' : ch}
-                  className="w-8 h-9 rounded-lg bg-white border border-[#E5DEC9] hover:border-[#1D4E89] flex items-center justify-center mongol-inline text-lg cursor-pointer"
+                  className="w-8 h-9 bg-[var(--bg-surface)] border border-[var(--line-hairline)] hover:border-[var(--accent-lapis)] flex items-center justify-center mongol-inline text-lg cursor-pointer text-[var(--ink-primary)]"
                 >
                   {ch === ' ' ? '⎵' : ch === '᠎' ? '◌' : ch}
                 </button>
@@ -237,36 +241,36 @@ export default function Translator({
             </div>
           )}
 
-          <div className="p-4 flex-1 flex flex-col">
+          <div className="p-5 flex-1 flex flex-col">
             <textarea
               value={inputText}
               onChange={(e) => {
                 setInputText(e.target.value);
                 setSelectedHomographs({});
               }}
-              rows={7}
+              rows={8}
               placeholder={
                 direction === 'cyr-to-trad'
-                  ? 'Орчуулах үг эсвэл өгүүлбэрээ энд бичнэ үү (жишээ нь: сургуулиудаасаа, дээл, түүх)...'
-                  : 'Үндэсний бичгийн үгээ энд оруулна уу (жишээ нь: ᠳᠡᠪᠡᠯ, ᠮᠣᠳᠤᠨ ᠤ)...'
+                  ? 'Орчуулах үг, өгүүлбэр эсвэл цогцолбороо энд бичнэ үү...'
+                  : 'Үндэсний бичгийн өгүүлбэрээ энд оруулна уу...'
               }
-              className={`w-full flex-1 min-h-[210px] resize-y bg-transparent focus:outline-none text-[#1C1917] placeholder:text-[#A8A29E] leading-relaxed ${
+              className={`w-full flex-1 min-h-[240px] resize-y bg-transparent focus:outline-none text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/70 leading-relaxed ${
                 direction === 'trad-to-cyr' ? 'mongol-inline text-2xl' : 'text-base sm:text-lg'
               }`}
             />
           </div>
         </div>
 
-        {/* Гаралтын талбар (Босоо бичиг эсвэл Кирилл) */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E5DEC9] shadow-sm flex flex-col overflow-hidden">
-          <div className="px-4 py-3 bg-[#FBF8F1] border-b border-[#E5DEC9] flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#1C1917]">
+        {/* Гаралтын талбар (Холбоотой босоо бичиг эсвэл Кирилл) */}
+        <div className="lg:col-span-6 flex flex-col">
+          <div className="px-4 py-2.5 border-b border-[var(--line-hairline)] bg-[var(--bg-subtle)]/40 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--ink-primary)]">
               {direction === 'cyr-to-trad' ? 'Босоо бичиг (Үндэсний бичиг)' : 'Кирилл хөрвүүлэлт'}
             </span>
 
             <div className="flex items-center gap-2">
               {direction === 'cyr-to-trad' && (
-                <div className="flex items-center gap-1 bg-white rounded-lg border border-[#E5DEC9] p-0.5 text-[11px]">
+                <div className="flex items-center border border-[var(--line-hairline)] bg-[var(--bg-canvas)] divide-x divide-[var(--line-hairline)] text-[11px]">
                   {[
                     { id: 'md', label: 'А' },
                     { id: 'lg', label: 'А+' },
@@ -276,8 +280,10 @@ export default function Translator({
                       key={sz.id}
                       type="button"
                       onClick={() => setTextSize(sz.id)}
-                      className={`px-2 py-0.5 rounded font-medium cursor-pointer ${
-                        textSize === sz.id ? 'bg-[#1D4E89] text-white' : 'text-[#57534E]'
+                      className={`px-2 py-1 font-medium cursor-pointer ${
+                        textSize === sz.id
+                          ? 'bg-[var(--accent-lapis)] text-white'
+                          : 'text-[var(--ink-muted)]'
                       }`}
                     >
                       {sz.label}
@@ -290,7 +296,7 @@ export default function Translator({
                 type="button"
                 onClick={handleCopy}
                 disabled={!effectiveOutput}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-[#1D4E89] text-white hover:bg-[#163C6B] transition-colors cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium bg-[var(--accent-lapis)] text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-40"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? 'Хуулагдлаа' : 'Хуулах'}
@@ -299,24 +305,24 @@ export default function Translator({
           </div>
 
           <div
-            className={`p-5 flex-1 min-h-[245px] max-h-[340px] overflow-x-auto overflow-y-hidden scroll-parchment ${
-              direction === 'cyr-to-trad' && fontStyle === 'brush' ? 'calligraphy-paper' : 'bg-[#FFFDF9]'
+            className={`p-5 flex-1 min-h-[260px] max-h-[380px] overflow-x-auto overflow-y-hidden scroll-parchment ${
+              direction === 'cyr-to-trad' && fontStyle === 'brush' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/55'
             }`}
           >
             {effectiveOutput.trim() ? (
               direction === 'cyr-to-trad' ? (
                 <div
-                  className={`mongol-vertical h-full min-h-[205px] max-h-[295px] py-1 ${sizeClass} ${fontClass} select-text`}
+                  className={`mongol-vertical h-full min-h-[220px] max-h-[330px] py-1 ${sizeClass} ${fontClass} select-text`}
                 >
                   {effectiveOutput}
                 </div>
               ) : (
-                <div className="text-lg sm:text-xl font-medium text-[#1C1917] leading-relaxed whitespace-pre-wrap">
+                <div className="text-lg sm:text-xl font-medium text-[var(--ink-primary)] leading-relaxed whitespace-pre-wrap">
                   {effectiveOutput}
                 </div>
               )
             ) : (
-              <div className="h-full flex items-center justify-center text-sm text-[#A8A29E]">
+              <div className="h-full flex items-center justify-center text-sm text-[var(--ink-muted)]">
                 Орчуулгын үр дүн энд харагдана.
               </div>
             )}
@@ -326,10 +332,9 @@ export default function Translator({
 
       <UlziiDivider label="Үгийн бүтцийн задлал" />
 
-      {/* Морфологийн X-Ray бүрэлдэхүүн */}
       <MorphologicalXRay
         tokens={result.tokens}
-        fontStyle={fontStyle}
+        fontStyle={fontClass}
         selectedHomographs={selectedHomographs}
         onSelectHomograph={handleSelectHomograph}
       />

@@ -475,6 +475,16 @@ function resolveTraditionalSuffix(suffixItem, prevTrad, harmony, stemEntry) {
   };
 }
 
+function mapPunctCyrToTrad(p) {
+  if (!p) return '';
+  return p.replace(/,/g, '\u1802').replace(/\./g, '\u1803');
+}
+
+function mapPunctTradToCyr(p) {
+  if (!p) return '';
+  return p.replace(/\u1802/g, ',').replace(/\u1803/g, '.');
+}
+
 /**
  * Кирилл ганц үгийг бүрэн шинжилж X-Ray бүтэц болон Монгол бичгийг гаргах
  */
@@ -483,7 +493,7 @@ export function analyzeCyrillicWord(rawToken) {
   if (!match) {
     return {
       input: rawToken,
-      output: rawToken,
+      output: mapPunctCyrToTrad(rawToken),
       direction: 'cyr-to-trad',
       segments: [],
       isPunctuation: true,
@@ -563,7 +573,7 @@ export function analyzeCyrillicWord(rawToken) {
     homographs = homographByCyrillic.get(stem);
   }
 
-  const output = leadPunct + runningTrad + trailPunct;
+  const output = mapPunctCyrToTrad(leadPunct) + runningTrad + mapPunctCyrToTrad(trailPunct);
 
   return {
     input: rawToken,
@@ -599,12 +609,12 @@ export function analyzeCyrillicWord(rawToken) {
  * Үндэсний бичгийн ганц үгийг (NNBSP \u202F-аар салсан нөхцөлтэй хамт) задлан шинжлэх
  */
 export function analyzeTraditionalWord(rawToken) {
-  // Монгол бичгийн тэмдэгт болон \u202F, \u180E, \u180B-\u180F-г цэвэрлэхгүйгээр гаднах цэг таслал салгах
-  const match = rawToken.match(/^([^\u1800-\u18AF\u202F\p{L}\p{N}]*)([\u1800-\u18AF\u202F\p{L}\p{N}]+)([^\u1800-\u18AF\u202F\p{L}\p{N}]*)$/u);
+  // Монгол бичгийн үсэг (\u1820-\u18AF), MVS (\u180E), FVS (\u180B-\u180D, \u180F), NNBSP (\u202F)-г хадгалж ᠂᠃ цэг таслалыг салгана
+  const match = rawToken.match(/^([^\u180B-\u180F\u1820-\u18AF\u202F\p{L}\p{N}]*)([\u180B-\u180F\u1820-\u18AF\u202F\p{L}\p{N}]+)([^\u180B-\u180F\u1820-\u18AF\u202F\p{L}\p{N}]*)$/u);
   if (!match) {
     return {
       input: rawToken,
-      output: rawToken,
+      output: mapPunctTradToCyr(rawToken),
       direction: 'trad-to-cyr',
       segments: [],
       isPunctuation: true,
@@ -685,7 +695,7 @@ export function analyzeTraditionalWord(rawToken) {
     input: rawToken,
     coreWord,
     stem: rootCyrillic,
-    output: leadPunct + cyrillicResult + trailPunct,
+    output: mapPunctTradToCyr(leadPunct) + cyrillicResult + mapPunctTradToCyr(trailPunct),
     direction: 'trad-to-cyr',
     harmony: harmony === 'эр' ? 'эр' : 'эм',
     segments,

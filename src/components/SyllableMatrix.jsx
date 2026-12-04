@@ -37,7 +37,12 @@ export default function SyllableMatrix({ fontStyle }) {
     );
   }, [consonants, query]);
 
-  const fontClass = fontStyle === 'brush' ? 'mongol-font-brush' : 'mongol-font-print';
+  const fontClass =
+    fontStyle === 'brush'
+      ? 'mongol-font-brush'
+      : fontStyle === 'classic'
+      ? 'mongol-font-classic'
+      : 'mongol-font-print';
 
   function getSyllableCyrillic(consCyr, vowelKey) {
     const base = consCyr.split('/')[0].split('(')[0].trim().toLowerCase();
@@ -72,35 +77,34 @@ export default function SyllableMatrix({ fontStyle }) {
 
   return (
     <div className="space-y-6">
-      {/* Удирдлага ба хайлт */}
-      <div className="bg-white rounded-2xl border border-[#E5DEC9] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div className="border-y border-[var(--line-hairline)] bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-serif-mn text-lg font-bold text-[#1C1917]">
+          <h2 className="font-serif-mn text-lg font-bold text-[var(--ink-primary)]">
             Үеийн хүснэгт (Гийгүүлэгч × 7 эгшиг)
           </h2>
-          <p className="text-xs text-[#57534E]">
+          <p className="text-xs text-[var(--ink-muted)]">
             Аль ч нүдэн дээр дарж босоо бичгийн дэлгэрэнгүй хэлбэр болон дуудлагыг сонсоно уу.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#786B59] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Гийгүүлэгч хайх..."
-              className="pl-9 pr-3 py-2 rounded-xl border border-[#E5DEC9] bg-[#F8F5EE] text-xs focus:outline-none focus:border-[#1D4E89]"
+              className="pl-9 pr-3 py-2 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-lapis)]"
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-[#EFE9DC] p-1 rounded-xl border border-[#E5DEC9] text-xs">
+          <div className="flex items-center border border-[var(--line-hairline)] bg-[var(--bg-canvas)] divide-x divide-[var(--line-hairline)] text-xs">
             <button
               type="button"
               onClick={() => setConnectedMode(false)}
-              className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
-                !connectedMode ? 'bg-white text-[#1D4E89] shadow-sm' : 'text-[#57534E]'
+              className={`px-3 py-1.5 font-medium cursor-pointer ${
+                !connectedMode ? 'bg-[var(--accent-lapis)] text-white' : 'text-[var(--ink-muted)]'
               }`}
             >
               Дан үе
@@ -108,8 +112,8 @@ export default function SyllableMatrix({ fontStyle }) {
             <button
               type="button"
               onClick={() => setConnectedMode(true)}
-              className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
-                connectedMode ? 'bg-white text-[#1D4E89] shadow-sm' : 'text-[#57534E]'
+              className={`px-3 py-1.5 font-medium cursor-pointer ${
+                connectedMode ? 'bg-[var(--accent-lapis)] text-white' : 'text-[var(--ink-muted)]'
               }`}
             >
               Холбосон хэлбэр
@@ -118,33 +122,30 @@ export default function SyllableMatrix({ fontStyle }) {
         </div>
       </div>
 
-      {/* Сонгосон үеийн дэлгэрэнгүй карт */}
       {selectedCell && (
-        <div className="bg-white rounded-2xl border border-[#E5DEC9] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="border border-[var(--line-hairline)] bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-5">
-            <div className="w-20 h-24 rounded-xl bg-[#FBF8F1] border border-[#E5DEC9] flex items-center justify-center">
+            <div className="w-20 h-24 bg-[var(--bg-canvas)] border border-[var(--line-hairline)] flex items-center justify-center">
               <div className={`mongol-vertical text-4xl ${fontClass}`}>
                 {connectedMode ? `\u200D${selectedCell.trad}\u200D` : selectedCell.trad}
               </div>
             </div>
             <div className="space-y-1">
-              <div className="text-xs text-[#786B59]">Сонгосон үе</div>
-              <div className="text-2xl font-bold text-[#1C1917]">
+              <div className="text-xs text-[var(--ink-muted)]">Сонгосон үе</div>
+              <div className="text-2xl font-bold text-[var(--ink-primary)]">
                 {getSyllableCyrillic(selectedCell.consonant.cyrillic, selectedCell.vowel.key)}
               </div>
-              <div className="text-xs text-[#44403C]">
+              <div className="text-xs text-[var(--ink-secondary)]">
                 {selectedCell.consonant.name} + {selectedCell.vowel.label}
               </div>
-              {speechNotice && (
-                <p className="text-[11px] text-[#8F5D0B]">{speechNotice}</p>
-              )}
+              {speechNotice && <p className="text-[11px] text-[var(--accent-gold)]">{speechNotice}</p>}
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => playSyllableAudio(selectedCell.consonant.cyrillic, selectedCell.vowel.key)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D4E89] text-white text-xs font-semibold hover:bg-[#163C6B] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent-lapis)] text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
           >
             <Volume2 className="w-4 h-4" />
             Дуудлага сонсох
@@ -152,33 +153,32 @@ export default function SyllableMatrix({ fontStyle }) {
         </div>
       )}
 
-      {/* Матриц хүснэгт */}
-      <div className="bg-white rounded-2xl border border-[#E5DEC9] shadow-sm overflow-x-auto scroll-parchment">
+      <div className="border border-[var(--line-hairline)] bg-[var(--bg-surface)] overflow-x-auto scroll-parchment">
         <table className="w-full text-center border-collapse min-w-[680px]">
           <thead>
-            <tr className="bg-[#FBF8F1] border-b border-[#E5DEC9]">
-              <th className="py-3 px-4 text-left text-xs font-bold text-[#1C1917] sticky left-0 bg-[#FBF8F1] border-r border-[#E5DEC9]">
+            <tr className="bg-[var(--bg-subtle)]/50 border-b border-[var(--line-hairline)]">
+              <th className="py-3 px-4 text-left text-xs font-bold text-[var(--ink-primary)] sticky left-0 bg-[var(--bg-surface)] border-r border-[var(--line-hairline)]">
                 Гийгүүлэгч
               </th>
               {VOWEL_COLS.map((v) => (
-                <th key={v.key} className="py-3 px-3 text-xs font-bold text-[#1C1917]">
+                <th key={v.key} className="py-3 px-3 text-xs font-bold text-[var(--ink-primary)]">
                   <div className="flex flex-col items-center gap-1">
-                    <span className="mongol-inline text-lg text-[#1D4E89]">{v.trad}</span>
+                    <span className="mongol-inline text-lg text-[var(--accent-lapis)]">{v.trad}</span>
                     <span>{v.label}</span>
                   </div>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EFE9DC]">
+          <tbody className="divide-y divide-[var(--line-hairline)]">
             {filteredConsonants.map((cons) => (
-              <tr key={cons.id} className="hover:bg-[#FBF8F1]/60">
-                <th className="py-3 px-4 text-left sticky left-0 bg-white border-r border-[#E5DEC9]">
+              <tr key={cons.id} className="hover:bg-[var(--bg-canvas)]/40">
+                <th className="py-3 px-4 text-left sticky left-0 bg-[var(--bg-surface)] border-r border-[var(--line-hairline)]">
                   <div className="flex items-center gap-2.5">
-                    <span className="mongol-inline text-xl text-[#B91C1C]">{cons.traditional}</span>
+                    <span className="mongol-inline text-xl text-[var(--accent-seal)]">{cons.traditional}</span>
                     <div>
-                      <div className="text-xs font-bold text-[#1C1917]">{cons.cyrillic}</div>
-                      <div className="text-[11px] text-[#786B59] font-normal">{cons.name}</div>
+                      <div className="text-xs font-bold text-[var(--ink-primary)]">{cons.cyrillic}</div>
+                      <div className="text-[11px] text-[var(--ink-muted)] font-normal">{cons.name}</div>
                     </div>
                   </div>
                 </th>
@@ -195,16 +195,16 @@ export default function SyllableMatrix({ fontStyle }) {
                           setSelectedCell({ consonant: cons, vowel: v, trad: sylTrad });
                           setSpeechNotice('');
                         }}
-                        className={`w-full py-2.5 px-2 rounded-xl border transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+                        className={`w-full py-2.5 px-2 border transition-colors cursor-pointer flex flex-col items-center justify-center gap-1 ${
                           isActive
-                            ? 'bg-[#1D4E89]/10 border-[#1D4E89] ring-1 ring-[#1D4E89]'
-                            : 'bg-[#F8F5EE]/50 border-transparent hover:bg-white hover:border-[#E5DEC9]'
+                            ? 'bg-[var(--accent-lapis)]/10 border-[var(--accent-lapis)]'
+                            : 'bg-[var(--bg-canvas)]/40 border-transparent hover:bg-[var(--bg-canvas)] hover:border-[var(--line-hairline)]'
                         }`}
                       >
                         <span className={`mongol-vertical text-2xl h-12 flex items-center ${fontClass}`}>
                           {connectedMode ? `\u200D${sylTrad}\u200D` : sylTrad}
                         </span>
-                        <span className="text-[11px] font-medium text-[#57534E]">{cyrText}</span>
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">{cyrText}</span>
                       </button>
                     </td>
                   );
