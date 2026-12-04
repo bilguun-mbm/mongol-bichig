@@ -1,0 +1,246 @@
+import { detectTraditionalHarmony, getEffectiveHarmony } from './harmony.js';
+
+const TRAD_VOWELS = new Set(['\u1820', '\u1821', '\u1822', '\u1823', '\u1824', '\u1825', '\u1826', '\u1827']);
+
+/**
+ * Үндэсний бичгийн үг эгшгээр төгссөн эсэхийг шалгана
+ */
+export function endsWithTraditionalVowel(tradWord) {
+  if (!tradWord) return false;
+  const cleaned = tradWord.replace(/[\u180B-\u180F]/g, '');
+  const last = cleaned[cleaned.length - 1];
+  return TRAD_VOWELS.has(last);
+}
+
+/**
+ * Үндэсний бичгийн үгийн сүүлчийн цэвэр үсгийг буцаана (FVS, MVS хасна)
+ */
+export function getLastTraditionalLetter(tradWord) {
+  if (!tradWord) return '';
+  const cleaned = tradWord.replace(/[\u180B-\u180F]/g, '');
+  return cleaned[cleaned.length - 1] || '';
+}
+
+/**
+ * Ижил дүрст үгсийг харьцуулахад ашиглах дүрсний түлхүүр (o/u, ö/ü, FVS, MVS жигдрүүлэлт)
+ */
+export function normalizeTraditionalVisual(tradWord) {
+  if (!tradWord) return '';
+  return tradWord
+    .replace(/[\u180B-\u180F]/g, '')
+    .replace(/\u1824/g, '\u1823') // ᠤ -> ᠣ
+    .replace(/\u1826/g, '\u1825'); // ᠦ -> ᠥ
+}
+
+/**
+ * Кирилл үндсийг дүрмийн дагуу үндэсний бичигт хөрвүүлэх (толь бичигт байхгүй үед)
+ */
+export function cyrillicToTraditionalRuleBased(word, forcedHarmony = null) {
+  if (!word) return '';
+  const lower = word.toLowerCase();
+  const harmony = forcedHarmony || getEffectiveHarmony(lower);
+  const isMasc = harmony === 'эр';
+
+  let out = '';
+  let i = 0;
+
+  while (i < lower.length) {
+    const ch = lower[i];
+    const next = lower[i + 1] || '';
+    const next2 = lower[i + 2] || '';
+    const pair = ch + next;
+
+    // нг нийлэмж
+    if (pair === 'нг') {
+      out += '\u1829'; // ᠩ
+      i += 2;
+      continue;
+    }
+
+    // Хоёр эгшиг буюу урт эгшиг
+    if (pair === 'аа') { out += '\u1820'; i += 2; continue; }
+    if (pair === 'ээ') { out += '\u1821'; i += 2; continue; }
+    if (pair === 'ий') { out += '\u1822'; i += 2; continue; }
+    if (pair === 'оо') { out += '\u1823'; i += 2; continue; }
+    if (pair === 'уу') { out += '\u1824'; i += 2; continue; }
+    if (pair === 'өө') { out += '\u1825'; i += 2; continue; }
+    if (pair === 'үү') { out += '\u1826'; i += 2; continue; }
+
+    // Хос эгшиг (ай, ой, уй, эй, өй, үй)
+    if (pair === 'ай') { out += '\u1820\u1836\u1822'; i += 2; continue; }
+    if (pair === 'ой') { out += '\u1823\u1836\u1822'; i += 2; continue; }
+    if (pair === 'уй') { out += '\u1824\u1836\u1822'; i += 2; continue; }
+    if (pair === 'эй') { out += '\u1821\u1836\u1822'; i += 2; continue; }
+    if (pair === 'өй') { out += '\u1825\u1836\u1822'; i += 2; continue; }
+    if (pair === 'үй') { out += '\u1826\u1836\u1822'; i += 2; continue; }
+
+    // Иотжуулсан эгшгүүд
+    if (ch === 'я') {
+      out += '\u1836\u1820'; // ᠶᠠ
+      i += next === 'а' ? 2 : 1;
+      continue;
+    }
+    if (ch === 'ё') {
+      out += '\u1836\u1823'; // ᠶᠣ
+      i += next === 'о' ? 2 : 1;
+      continue;
+    }
+    if (ch === 'е') {
+      out += '\u1836\u1821'; // ᠶᠡ
+      i += next === 'э' ? 2 : 1;
+      continue;
+    }
+    if (ch === 'ю') {
+      const vowel = isMasc ? '\u1824' : '\u1826';
+      out += '\u1836' + vowel;
+      i += (next === 'у' || next === 'ү') ? 2 : 1;
+      continue;
+    }
+
+    // Гийгүүлэгч ба эгшигүүд
+    switch (ch) {
+      case 'а': out += '\u1820'; break;
+      case 'э': out += '\u1821'; break;
+      case 'и':
+      case 'й':
+      case 'ы':
+      case 'ь':
+        out += '\u1822';
+        break;
+      case 'ъ':
+        break;
+      case 'о': out += '\u1823'; break;
+      case 'у': out += '\u1824'; break;
+      case 'ө': out += '\u1825'; break;
+      case 'ү': out += '\u1826'; break;
+      case 'н': out += '\u1828'; break;
+      case 'б':
+      case 'в':
+        out += '\u182A'; // Уугуул монгол бичигт ихэвчлэн ᠪ
+        break;
+      case 'п': out += '\u182B'; break;
+      case 'х': out += '\u182C'; break;
+      case 'г': out += '\u182D'; break;
+      case 'м': out += '\u182E'; break;
+      case 'л': out += '\u182F'; break;
+      case 'с': out += '\u1830'; break;
+      case 'ш':
+        // ши -> ᠰᠢ
+        if (next === 'и' || next === 'ү' || (next === 'у' && next2 === '')) {
+          out += '\u1830';
+        } else {
+          out += '\u1831';
+        }
+        break;
+      case 'т': out += '\u1832'; break;
+      case 'д': out += '\u1833'; break;
+      case 'ч':
+      case 'ц':
+        out += '\u1834'; // ᠴ
+        break;
+      case 'ж':
+      case 'з':
+        out += '\u1835'; // ᠵ
+        break;
+      case 'р': out += '\u1837'; break;
+      case 'ф': out += '\u1839'; break;
+      case 'к': out += '\u183A'; break;
+      default:
+        out += ch;
+        break;
+    }
+    i += 1;
+  }
+
+  return out;
+}
+
+const TRAD_TO_CYR_BASE = {
+  '\u1820': 'а',
+  '\u1821': 'э',
+  '\u1822': 'и',
+  '\u1823': 'о',
+  '\u1824': 'у',
+  '\u1825': 'ө',
+  '\u1826': 'ү',
+  '\u1827': 'э',
+  '\u1828': 'н',
+  '\u1829': 'нг',
+  '\u182A': 'б',
+  '\u182B': 'п',
+  '\u182C': 'х',
+  '\u182D': 'г',
+  '\u182E': 'м',
+  '\u182F': 'л',
+  '\u1830': 'с',
+  '\u1831': 'ш',
+  '\u1832': 'т',
+  '\u1833': 'д',
+  '\u1834': 'ч',
+  '\u1835': 'ж',
+  '\u1836': 'й',
+  '\u1837': 'р',
+  '\u1838': 'в',
+  '\u1839': 'ф',
+  '\u183A': 'к',
+  '\u183B': 'к',
+  '\u183C': 'ц',
+  '\u183D': 'з',
+  '\u183E': 'х',
+};
+
+/**
+ * Үндэсний бичгийн үндсийг дүрмийн дагуу кирилл бичигт буулгах (тольд байхгүй үед)
+ */
+export function traditionalToCyrillicRuleBased(tradWord) {
+  if (!tradWord) return '';
+  const harmony = detectTraditionalHarmony(tradWord);
+  const cleaned = tradWord.replace(/[\u180B-\u180F]/g, '');
+  let out = '';
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    const next = cleaned[i + 1] || '';
+    const next2 = cleaned[i + 2] || '';
+
+    // ᠶ + эгшиг -> я, ё, е, ю
+    if (ch === '\u1836') {
+      if (next === '\u1820') { out += 'я'; i++; continue; }
+      if (next === '\u1823') { out += 'ё'; i++; continue; }
+      if (next === '\u1821') { out += 'е'; i++; continue; }
+      if (next === '\u1824') { out += 'юу'; i++; continue; }
+      if (next === '\u1826') { out += 'юү'; i++; continue; }
+      if (next === '\u1822' && i > 0) { out += 'й'; continue; }
+    }
+
+    // V-г-V урт эгшиг сэргээлт (жишээ нь агу -> уу, эгү -> үү)
+    if (ch === '\u1820' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
+    if (ch === '\u1821' && next === '\u182D' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
+    if (ch === '\u1820' && next === '\u182D' && next2 === '\u1824') { out += 'уу'; i += 2; continue; }
+    if (ch === '\u1821' && next === '\u182D' && next2 === '\u1826') { out += 'үү'; i += 2; continue; }
+    if (ch === '\u1823' && next === '\u182D' && next2 === '\u1823') { out += 'оо'; i += 2; continue; }
+    if (ch === '\u1825' && next === '\u182D' && next2 === '\u1825') { out += 'өө'; i += 2; continue; }
+
+    // ᠰᠢ -> ши
+    if (ch === '\u1830' && next === '\u1822') {
+      out += 'ши';
+      i++;
+      continue;
+    }
+
+    // ᠪ дундын байрлалд эгшгийн хооронд -> в
+    if (ch === '\u182A' && i > 0 && TRAD_VOWELS.has(cleaned[i - 1]) && TRAD_VOWELS.has(next)) {
+      out += 'в';
+      continue;
+    }
+
+    const mapped = TRAD_TO_CYR_BASE[ch];
+    if (mapped) {
+      out += mapped;
+    } else if (harmony === 'эр' || harmony === 'эм') {
+      out += ch;
+    }
+  }
+
+  return out;
+}

@@ -1,0 +1,220 @@
+{
+  "words": [
+    { "cyrillic": "ном", "traditional": "ᠨᠣᠮ", "obliqueTraditional": "ᠨᠣᠮ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Эрдэм мэдлэг, зохиол бүтээлийг эмхэтгэсэн хэвлэмэл бүтээл." },
+    { "cyrillic": "гэр", "traditional": "ᠭᠡᠷ", "obliqueTraditional": "ᠭᠡᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Монголчуудын уламжлалт эсгий сууц; орон байр." },
+    { "cyrillic": "багш", "traditional": "ᠪᠠᠭᠰᠢ", "obliqueTraditional": "ᠪᠠᠭᠰᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Эрдэм мэдлэг, ур чадвар заан сургагч хүн." },
+    { "cyrillic": "сурагч", "traditional": "ᠰᠤᠷᠤᠭᠴᠢ", "obliqueTraditional": "ᠰᠤᠷᠤᠭᠴᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Ерөнхий боловсролын сургуульд суралцаж буй хүүхэд." },
+    { "cyrillic": "бичиг", "traditional": "ᠪᠢᠴᠢᠭ", "obliqueTraditional": "ᠪᠢᠴᠢᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Үсэг тэмдэгтээр илэрхийлсэн зүйл, албан баримт." },
+    { "cyrillic": "үсэг", "traditional": "ᠦᠰᠦᠭ", "obliqueTraditional": "ᠦᠰᠦᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Хэлний авиаг тэмдэглэх бичгийн нэгж тэмдэгт." },
+    { "cyrillic": "үг", "traditional": "ᠦᠭᠡ", "obliqueTraditional": "ᠦᠭᠡ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Утга илэрхийлэх хэлний үндсэн нэгж." },
+    { "cyrillic": "өгүүлбэр", "traditional": "ᠥᠭᠦᠯᠡᠪᠦᠷᠢ", "obliqueTraditional": "ᠥᠭᠦᠯᠡᠪᠦᠷᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Төгссөн санаа илэрхийлэх үгсийн холбоо." },
+    { "cyrillic": "мод", "traditional": "ᠮᠣᠳᠤ", "obliqueTraditional": "ᠮᠣᠳᠤᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Олон наст ишт ургамал; модон материал." },
+    { "cyrillic": "ус", "traditional": "ᠤᠰᠤ", "obliqueTraditional": "ᠤᠰᠤᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Амьд бие махбодод нэн чухал өнгөгүй шингэн." },
+    { "cyrillic": "морь", "traditional": "ᠮᠣᠷᠢ", "obliqueTraditional": "ᠮᠣᠷᠢᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Таван хошуу малын нэг, хурдан хүлэг адуу." },
+    { "cyrillic": "хонь", "traditional": "ᠬᠣᠨᠢ", "obliqueTraditional": "ᠬᠣᠨᠢᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Ноос мах сүү өгдөг бог мал." },
+    { "cyrillic": "үхэр", "traditional": "ᠦᠬᠡᠷ", "obliqueTraditional": "ᠦᠬᠡᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Сүү, мах, ачлагад ашигладаг эвэрт бод мал." },
+    { "cyrillic": "адуу", "traditional": "ᠠᠳᠤᠭᠤ", "obliqueTraditional": "ᠠᠳᠤᠭᠤᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Адуун сүрэг, морь мал." },
+    { "cyrillic": "нохой", "traditional": "ᠨᠣᠬᠠᠢ", "obliqueTraditional": "ᠨᠣᠬᠠᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Гэрийн тэжээвэр үнэнч амьтан." },
+    { "cyrillic": "шувуу", "traditional": "ᠰᠢᠪᠠᠭᠤ", "obliqueTraditional": "ᠰᠢᠪᠠᠭᠤᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Жигүүртэй нисдэг амьтан." },
+    { "cyrillic": "алт", "traditional": "ᠠᠯᠲᠠ", "obliqueTraditional": "ᠠᠯᠲᠠᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Үнэт шар металл." },
+    { "cyrillic": "мөнгө", "traditional": "ᠮᠥᠩᠭᠦ", "obliqueTraditional": "ᠮᠥᠩᠭᠦᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эм", "meaning": "Цагаан үнэт металл; төлбөрийн хэрэгсэл." },
+    { "cyrillic": "төмөр", "traditional": "ᠲᠡᠮᠦᠷ", "obliqueTraditional": "ᠲᠡᠮᠦᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Бат бөх саарал металл." },
+    { "cyrillic": "цас", "traditional": "ᠴᠠᠰᠤ", "obliqueTraditional": "ᠴᠠᠰᠤᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Өвөл ордог цагаан талст хур тунадас." },
+    { "cyrillic": "нар", "traditional": "ᠨᠠᠷ᠎ᠠ", "obliqueTraditional": "ᠨᠠᠷᠠᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Дэлхийд гэрэл дулаан өгдөг төв од." },
+    { "cyrillic": "сар", "traditional": "ᠰᠠᠷ᠎ᠠ", "obliqueTraditional": "ᠰᠠᠷᠠᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Дэлхийн дагуул эрхэс; жилийн арван хоёрны нэг хугацаа." },
+    { "cyrillic": "од", "traditional": "ᠣᠳᠤ", "obliqueTraditional": "ᠣᠳᠤᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Шөнийн тэнгэрт гэрэлтэн харагдах сансрын биет." },
+    { "cyrillic": "гал", "traditional": "ᠭᠠᠯ", "obliqueTraditional": "ᠭᠠᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Шаталтаас үүсэх гэрэл, дулааны дөл." },
+    { "cyrillic": "газар", "traditional": "ᠭᠠᠵᠠᠷ", "obliqueTraditional": "ᠭᠠᠵᠠᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Дэлхийн гадарга, нутаг орон." },
+    { "cyrillic": "тэнгэр", "traditional": "ᠲᠩᠷᠢ", "obliqueTraditional": "ᠲᠩᠷᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Дэлхийн дээрх огторгуй, уламжлалт шүтээн." },
+    { "cyrillic": "салхи", "traditional": "ᠰᠠᠯᠬᠢ", "obliqueTraditional": "ᠰᠠᠯᠬᠢᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Агаарын хэвтээ урсгал хөдөлгөөн." },
+    { "cyrillic": "улс", "traditional": "ᠤᠯᠤᠰ", "obliqueTraditional": "ᠤᠯᠤᠰ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Бүрэн эрхт орон, ард иргэд." },
+    { "cyrillic": "хот", "traditional": "ᠬᠣᠲᠠ", "obliqueTraditional": "ᠬᠣᠲᠠ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Олон хүн суурьшсан томоохон суурин газар." },
+    { "cyrillic": "нутаг", "traditional": "ᠨᠤᠲᠤᠭ", "obliqueTraditional": "ᠨᠤᠲᠤᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Төрж өссөн газар орон." },
+    { "cyrillic": "хүн", "traditional": "ᠬᠦᠮᠦᠨ", "obliqueTraditional": "ᠬᠦᠮᠦᠨ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Сэтгэн бодох чадвартай нийгмийн амьтан." },
+    { "cyrillic": "ард", "traditional": "ᠠᠷᠠᠳ", "obliqueTraditional": "ᠠᠷᠠᠳ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Улс орны иргэд, олон түмэн." },
+    { "cyrillic": "төр", "traditional": "ᠲᠥᠷᠥ", "obliqueTraditional": "ᠲᠥᠷᠥ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Улс орныг удирдан зохицуулах засаглал." },
+    { "cyrillic": "соёл", "traditional": "ᠰᠣᠶᠣᠯ", "obliqueTraditional": "ᠰᠣᠶᠣᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хүн төрөлхтний бүтээсэн оюун санаа, эдийн өв." },
+    { "cyrillic": "эрдэм", "traditional": "ᠡᠷᠳᠡᠮ", "obliqueTraditional": "ᠡᠷᠳᠡᠮ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Суралцаж эзэмшсэн шинжлэх ухаан, мэдлэг чадвар." },
+    { "cyrillic": "мэдлэг", "traditional": "ᠮᠡᠳᠡᠯᠭᠡ", "obliqueTraditional": "ᠮᠡᠳᠡᠯᠭᠡ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Юмсын зүй тогтлыг танин мэдсэн ойлголт." },
+    { "cyrillic": "ухаан", "traditional": "ᠤᠬᠠᠭᠠᠨ", "obliqueTraditional": "ᠤᠬᠠᠭᠠᠨ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Сэтгэн бодох, танин мэдэх оюуны чадвар." },
+    { "cyrillic": "сэтгэл", "traditional": "ᠰᠡᠳᠬᠢᠯ", "obliqueTraditional": "ᠰᠡᠳᠬᠢᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Хүний дотоод мэдрэмж, бодол санаа." },
+    { "cyrillic": "хайр", "traditional": "ᠬᠠᠶᠢᠷ᠎ᠠ", "obliqueTraditional": "ᠬᠠᠶᠢᠷ᠎ᠠ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Чин сэтгэлийн дотно энэрэл, халамж." },
+    { "cyrillic": "нөхөр", "traditional": "ᠨᠥᠬᠥᠷ", "obliqueTraditional": "ᠨᠥᠬᠥᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Итгэлтэй анд, дотны хань." },
+    { "cyrillic": "анд", "traditional": "ᠠᠨᠳᠠ", "obliqueTraditional": "ᠠᠨᠳᠠ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Тангараг тавьсан дотно нөхөр." },
+    { "cyrillic": "ажил", "traditional": "ᠠᠵᠢᠯ", "obliqueTraditional": "ᠠᠵᠢᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хүний хөдөлмөр, бүтээлч үйл ажиллагаа." },
+    { "cyrillic": "зам", "traditional": "ᠵᠠᠮ", "obliqueTraditional": "ᠵᠠᠮ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Явах чиг, жим харгуй; арга чиглэл." },
+    { "cyrillic": "байшин", "traditional": "ᠪᠠᠶᠢᠰᠢᠩ", "obliqueTraditional": "ᠪᠠᠶᠢᠰᠢᠩ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Тоосго, мод, бетоноор барьсан сууц барилга." },
+    { "cyrillic": "цонх", "traditional": "ᠴᠣᠩᠬᠤ", "obliqueTraditional": "ᠴᠣᠩᠬᠤ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Байшингийн гэрэл агаар оруулах шилэн нүх." },
+    { "cyrillic": "мал", "traditional": "ᠮᠠᠯ", "obliqueTraditional": "ᠮᠠᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Тэжээж өсгөдөг ашиг шимт амьтан." },
+    { "cyrillic": "цэцэг", "traditional": "ᠴᠡᠴᠡᠭ", "obliqueTraditional": "ᠴᠡᠴᠡᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Ургамлын дэлбээтэй үзэсгэлэнт хэсэг." },
+    { "cyrillic": "жимс", "traditional": "ᠵᠢᠮᠢᠰ", "obliqueTraditional": "ᠵᠢᠮᠢᠰ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Мод бутанд ургадаг амтлаг үр жимс." },
+    { "cyrillic": "мах", "traditional": "ᠮᠢᠬ᠎ᠠ", "obliqueTraditional": "ᠮᠢᠬᠠᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хүнсэнд хэрэглэх амьтны булчингийн эд." },
+    { "cyrillic": "цай", "traditional": "ᠴᠠᠢ", "obliqueTraditional": "ᠴᠠᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хандлан уудаг уламжлалт ундаа." },
+    { "cyrillic": "талх", "traditional": "ᠲᠠᠯᠬ᠎ᠠ", "obliqueTraditional": "ᠲᠠᠯᠬᠠᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Гурилаар барьж жигнэсэн үндсэн хүнс." },
+    { "cyrillic": "гол", "traditional": "ᠭᠣᠣᠯ", "obliqueTraditional": "ᠭᠣᠣᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Байгалийн урсгал ус; аливаа юмсын цөм хэсэг." },
+    { "cyrillic": "мөрөн", "traditional": "ᠮᠥᠷᠡᠨ", "obliqueTraditional": "ᠮᠥᠷᠡᠨ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Олон гол цутгасан томоохон урсгал ус." },
+    { "cyrillic": "нуур", "traditional": "ᠨᠠᠭᠤᠷ", "obliqueTraditional": "ᠨᠠᠭᠤᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хотгор газарт тогтсон томоохон ус." },
+    { "cyrillic": "далай", "traditional": "ᠳᠠᠯᠠᠢ", "obliqueTraditional": "ᠳᠠᠯᠠᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Дэлхийн гадаргын давстай их усан мандал." },
+    { "cyrillic": "ой", "traditional": "ᠣᠢ", "obliqueTraditional": "ᠣᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Мод шигүү ургасан их газар; түүхэн дурсамжит өдөр." },
+    { "cyrillic": "өдөр", "traditional": "ᠡᠳᠦᠷ", "obliqueTraditional": "ᠡᠳᠦᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Нар мандахаас жаргах хүртэлх буюу 24 цаг." },
+    { "cyrillic": "шөнө", "traditional": "ᠰᠥᠨᠢ", "obliqueTraditional": "ᠰᠥᠨᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Нар жаргаснаас мандах хүртэлх харанхуй цаг." },
+    { "cyrillic": "жил", "traditional": "ᠵᠢᠯ", "obliqueTraditional": "ᠵᠢᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Арван хоёр сар буюу 365 хоногийн хугацаа." },
+    { "cyrillic": "цаг", "traditional": "ᠴᠠᠭ", "obliqueTraditional": "ᠴᠠᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хугацааны нэгж; цаг хэмжих багаж." },
+    { "cyrillic": "амьдрал", "traditional": "ᠠᠮᠢᠳᠤᠷᠠᠯ", "obliqueTraditional": "ᠠᠮᠢᠳᠤᠷᠠᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Амьд оршин тогтнох үйл явц, аж төрөл." },
+    { "cyrillic": "байгаль", "traditional": "ᠪᠠᠶᠢᠭᠠᠯᠢ", "obliqueTraditional": "ᠪᠠᠶᠢᠭᠠᠯᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хүрээлэн буй орчин, газар дэлхий." },
+    { "cyrillic": "хэл", "traditional": "ᠬᠡᠯᠡ", "obliqueTraditional": "ᠬᠡᠯᠡᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эм", "meaning": "Харилцааны үндсэн хэрэглүүр; амны хөндийн эрхтэн." },
+    { "cyrillic": "эцэг", "traditional": "ᠡᠴᠢᠭᠡ", "obliqueTraditional": "ᠡᠴᠢᠭᠡ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Хүүхдийг төрүүлж өсгөсөн аав." },
+    { "cyrillic": "эх", "traditional": "ᠡᠬᠡ", "obliqueTraditional": "ᠡᠬᠡ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Хүүхэд төрүүлсэн ээж; аливаа зүйлийн эхлэл сурвалж." },
+    { "cyrillic": "ах", "traditional": "ᠠᠬ᠎ᠠ", "obliqueTraditional": "ᠠᠬ᠎ᠠ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Насаар ахмад эрэгтэй төрөл." },
+    { "cyrillic": "эгч", "traditional": "ᠡᠭᠡᠴᠢ", "obliqueTraditional": "ᠡᠭᠡᠴᠢ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Насаар эгч эмэгтэй төрөл." },
+    { "cyrillic": "хүсэл", "traditional": "ᠬᠦᠰᠡᠯ", "obliqueTraditional": "ᠬᠦᠰᠡᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Сэтгэлээс тэмүүлэх зорилго, эрмэлзэл." },
+    { "cyrillic": "зориг", "traditional": "ᠵᠣᠷᠢᠭ", "obliqueTraditional": "ᠵᠣᠷᠢᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Бэрхшээлийг даван туулах сэтгэлийн тэнхээ." },
+    { "cyrillic": "хүч", "traditional": "ᠬᠦᠴᠦ", "obliqueTraditional": "ᠬᠦᠴᠦᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эм", "meaning": "Бие болон сэтгэлийн чадал тэнхээ." },
+    { "cyrillic": "гэрэл", "traditional": "ᠭᠡᠷᠡᠯ", "obliqueTraditional": "ᠭᠡᠷᠡᠯ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Харанхуйг арилгах цацраг туяа." },
+    { "cyrillic": "сүүдэр", "traditional": "ᠰᠡᠭᠦᠳᠡᠷ", "obliqueTraditional": "ᠰᠡᠭᠦᠳᠡᠷ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Гэрэл хаагдсанаас үүсэх бараан дүрс." },
+    { "cyrillic": "дуу", "traditional": "ᠳᠠᠭᠤ", "obliqueTraditional": "ᠳᠠᠭᠤᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эр", "meaning": "Аялгуу эгшиглэл, авиа чимээ." },
+    { "cyrillic": "хөгжим", "traditional": "ᠬᠥᠭᠵᠢᠮ", "obliqueTraditional": "ᠬᠥᠭᠵᠢᠮ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Авиа эгшгээр сэтгэл уяраах урлаг." },
+    { "cyrillic": "уран", "traditional": "ᠤᠷᠠᠨ", "obliqueTraditional": "ᠤᠷᠠᠨ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Нарийн чадварлаг, гоо сайхан хийцтэй." },
+    { "cyrillic": "сайхан", "traditional": "ᠰᠠᠶᠢᠬᠠᠨ", "obliqueTraditional": "ᠰᠠᠶᠢᠬᠠᠨ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Үзэсгэлэнтэй, гоё, тааламжтай." },
+    { "cyrillic": "их", "traditional": "ᠶᠡᠬᠡ", "obliqueTraditional": "ᠶᠡᠬᠡ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эм", "meaning": "Хэмжээ, тоо, утгаараа том, өргөн." },
+    { "cyrillic": "бага", "traditional": "ᠪᠠᠭ᠎ᠠ", "obliqueTraditional": "ᠪᠠᠭ᠎ᠠ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Хэмжээ, тоогоор цөөн, жижиг." },
+    { "cyrillic": "шинэ", "traditional": "ᠰᠢᠨ᠎ᠡ", "obliqueTraditional": "ᠰᠢᠨ᠎ᠡ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эм", "meaning": "Саяхан бүтээсэн, урьд байгаагүй." },
+    { "cyrillic": "хуучин", "traditional": "ᠬᠠᠭᠤᠴᠢᠨ", "obliqueTraditional": "ᠬᠠᠭᠤᠴᠢᠨ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Удсан, өмнөх үеийн, хуучирсан." },
+    { "cyrillic": "өндөр", "traditional": "ᠥᠨᠳᠦᠷ", "obliqueTraditional": "ᠥᠨᠳᠦᠷ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эм", "meaning": "Дээш сунасан хэмжээгээр их." },
+    { "cyrillic": "урт", "traditional": "ᠤᠷᠲᠤ", "obliqueTraditional": "ᠤᠷᠲᠤ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Хоёр үзүүрийн зай их." },
+    { "cyrillic": "богино", "traditional": "ᠪᠣᠭᠣᠨᠢ", "obliqueTraditional": "ᠪᠣᠭᠣᠨᠢ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Урт биш, хэмжээ хугацаа бага." },
+    { "cyrillic": "хүйтэн", "traditional": "ᠬᠦᠶᠢᠲᠡᠨ", "obliqueTraditional": "ᠬᠦᠶᠢᠲᠡᠨ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эм", "meaning": "Дулаан биш, сэрүүн, жихүүн." },
+    { "cyrillic": "дулаан", "traditional": "ᠳᠤᠯᠠᠭᠠᠨ", "obliqueTraditional": "ᠳᠤᠯᠠᠭᠠᠨ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Илчтэй, таатай бүлээн." },
+    { "cyrillic": "цэвэр", "traditional": "ᠴᠡᠪᠡᠷ", "obliqueTraditional": "ᠴᠡᠪᠡᠷ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эм", "meaning": "Бохирдолгүй, ариун, цэмцгэр." },
+    { "cyrillic": "үнэн", "traditional": "ᠦᠨᠡᠨ", "obliqueTraditional": "ᠦᠨᠡᠨ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эм", "meaning": "Бодит байдалд нийцсэн, худал биш." },
+    { "cyrillic": "уламжлалт", "traditional": "ᠤᠯᠠᠮᠵᠢᠯᠠᠯᠲᠤ", "obliqueTraditional": "ᠤᠯᠠᠮᠵᠢᠯᠠᠯᠲᠤ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Өвөг дээдсээс уламжлан ирсэн." },
+    { "cyrillic": "үндэсний", "traditional": "ᠦᠨᠳᠦᠰᠦᠨ ᠦ", "obliqueTraditional": "ᠦᠨᠳᠦᠰᠦᠨ ᠦ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эм", "meaning": "Улс үндэстэнд хамаарах." },
+    { "cyrillic": "үндэс", "traditional": "ᠦᠨᠳᠦᠰᠦ", "obliqueTraditional": "ᠦᠨᠳᠦᠰᠦᠨ", "hasFleetingN": true, "pos": "Нэр үг", "harmony": "эм", "meaning": "Ургамлын газарт суух хэсэг; эх суурь, уг гарвал." },
+    { "cyrillic": "би", "traditional": "ᠪᠢ", "obliqueTraditional": "ᠪᠢ", "hasFleetingN": false, "pos": "Төлөөний үг", "harmony": "эм", "meaning": "Нэгдүгээр биеийн ганц тооны төлөөний үг." },
+    { "cyrillic": "чи", "traditional": "ᠴᠢ", "obliqueTraditional": "ᠴᠢ", "hasFleetingN": false, "pos": "Төлөөний үг", "harmony": "эм", "meaning": "Хоёрдугаар биеийн ганц тооны төлөөний үг." },
+    { "cyrillic": "бид", "traditional": "ᠪᠢᠳᠡ", "obliqueTraditional": "ᠪᠢᠳᠡ", "hasFleetingN": false, "pos": "Төлөөний үг", "harmony": "эм", "meaning": "Нэгдүгээр биеийн олон тооны төлөөний үг." },
+    { "cyrillic": "та", "traditional": "ᠲᠠ", "obliqueTraditional": "ᠲᠠ", "hasFleetingN": false, "pos": "Төлөөний үг", "harmony": "эр", "meaning": "Хоёрдугаар биеийн хүндэтгэх ба олон тооны төлөөний үг." },
+    { "cyrillic": "энэ", "traditional": "ᠡᠨᠡ", "obliqueTraditional": "ᠡᠨᠡ", "hasFleetingN": false, "pos": "Төлөөний үг", "harmony": "эм", "meaning": "Ойр байгаа зүйлийг заах төлөөний үг." },
+    { "cyrillic": "тэр", "traditional": "ᠲᠡᠷᠡ", "obliqueTraditional": "ᠲᠡᠷᠡ", "hasFleetingN": false, "pos": "Төлөөний үг", "harmony": "эм", "meaning": "Хол байгаа зүйлийг заах төлөөний үг." },
+    { "cyrillic": "нэг", "traditional": "ᠨᠢᠭᠡ", "obliqueTraditional": "ᠨᠢᠭᠡᠨ", "hasFleetingN": true, "pos": "Тооны нэр", "harmony": "эм", "meaning": "Тооллын эхний 1 гэсэн тоо." },
+    { "cyrillic": "хоёр", "traditional": "ᠬᠣᠶᠠᠷ", "obliqueTraditional": "ᠬᠣᠶᠠᠷ", "hasFleetingN": false, "pos": "Тооны нэр", "harmony": "эр", "meaning": "Нэгийн дараах 2 гэсэн тоо." },
+    { "cyrillic": "гурав", "traditional": "ᠭᠤᠷᠪᠠ", "obliqueTraditional": "ᠭᠤᠷᠪᠠᠨ", "hasFleetingN": true, "pos": "Тооны нэр", "harmony": "эр", "meaning": "Хоёрын дараах 3 гэсэн тоо." },
+    { "cyrillic": "дөрөв", "traditional": "ᠳᠥᠷᠪᠡ", "obliqueTraditional": "ᠳᠥᠷᠪᠡᠨ", "hasFleetingN": true, "pos": "Тооны нэр", "harmony": "эм", "meaning": "Гурвын дараах 4 гэсэн тоо." },
+    { "cyrillic": "найм", "traditional": "ᠨᠠᠶᠢᠮᠠ", "obliqueTraditional": "ᠨᠠᠶᠢᠮᠠᠨ", "hasFleetingN": true, "pos": "Тооны нэр", "harmony": "эр", "meaning": "Долоогийн дараах 8 гэсэн тоо." },
+    { "cyrillic": "ес", "traditional": "ᠶᠢᠰᠦ", "obliqueTraditional": "ᠶᠢᠰᠦᠨ", "hasFleetingN": true, "pos": "Тооны нэр", "harmony": "эм", "meaning": "Наймын дараах 9 гэсэн тоо." },
+    { "cyrillic": "мянга", "traditional": "ᠮᠢᠩᠭ᠎ᠠ", "obliqueTraditional": "ᠮᠢᠩᠭᠠᠨ", "hasFleetingN": true, "pos": "Тооны нэр", "harmony": "эр", "meaning": "Арван зуу буюу 1000 гэсэн тоо." },
+    { "cyrillic": "түм", "traditional": "ᠲᠦᠮᠡ", "obliqueTraditional": "ᠲᠦᠮᠡᠨ", "hasFleetingN": true, "pos": "Тооны нэр", "harmony": "эм", "meaning": "Арван мянга буюу 10000 гэсэн тоо." },
+    { "cyrillic": "сур", "traditional": "ᠰᠤᠷ", "obliqueTraditional": "ᠰᠤᠷ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Мэдлэг чадвар эзэмших, дадлагажих үйл." },
+    { "cyrillic": "бич", "traditional": "ᠪᠢᠴᠢ", "obliqueTraditional": "ᠪᠢᠴᠢ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эм", "meaning": "Үсэг тэмдэгтээр цаас болон дэлгэцэд буулгах үйл." },
+    { "cyrillic": "ярь", "traditional": "ᠶᠠᠷᠢ", "obliqueTraditional": "ᠶᠠᠷᠢ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Үг хэлээр санаа бодлоо илэрхийлэх үйл." },
+    { "cyrillic": "мэд", "traditional": "ᠮᠡᠳᠡ", "obliqueTraditional": "ᠮᠡᠳᠡ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эм", "meaning": "Ойлгох, ухаарах, танин мэдэх үйл." },
+    { "cyrillic": "хий", "traditional": "ᠬᠢ", "obliqueTraditional": "ᠬᠢ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эм", "meaning": "Бүтээх, гүйцэтгэх, үйлдэх үйл." },
+    { "cyrillic": "өг", "traditional": "ᠥᠭ", "obliqueTraditional": "ᠥᠭ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эм", "meaning": "Бусдад шилжүүлэн хүлээлгэх үйл." },
+    { "cyrillic": "хар", "traditional": "ᠬᠠᠷ᠎ᠠ", "obliqueTraditional": "ᠬᠠᠷ᠎ᠠ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Хөө, нүүрс мэт бараан өнгө (мөн: харах үйл үг)." },
+    { "cyrillic": "оч", "traditional": "ᠣᠴᠢ", "obliqueTraditional": "ᠣᠴᠢ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Тодорхой газар уруу хүрч очих үйл." },
+    { "cyrillic": "ир", "traditional": "ᠢᠷᠡ", "obliqueTraditional": "ᠢᠷᠡ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эм", "meaning": "Нааш чиглэн хүрч ирэх үйл." },
+    { "cyrillic": "бай", "traditional": "ᠪᠠᠶᠢ", "obliqueTraditional": "ᠪᠠᠶᠢ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Оршин тогтнох, туслах үйл үг." },
+    { "cyrillic": "бол", "traditional": "ᠪᠣᠯ", "obliqueTraditional": "ᠪᠣᠯ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Шилжин хувирах, бүтэх, болох үйл." },
+    { "cyrillic": "бод", "traditional": "ᠪᠣᠳᠣ", "obliqueTraditional": "ᠪᠣᠳᠣ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Оюун ухаандаа тунгаан сэтгэх үйл." },
+    { "cyrillic": "ол", "traditional": "ᠣᠯ", "obliqueTraditional": "ᠣᠯ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Хайж эрээд гартаа оруулах үйл." },
+    { "cyrillic": "хэрэглэ", "traditional": "ᠬᠡᠷᠡᠭᠯᠡ", "obliqueTraditional": "ᠬᠡᠷᠡᠭᠯᠡ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эм", "meaning": "Ямар нэг зорилгоор ашиглах үйл." },
+    { "cyrillic": "хайрла", "traditional": "ᠬᠠᠶᠢᠷᠠᠯᠠ", "obliqueTraditional": "ᠬᠠᠶᠢᠷᠠᠯᠠ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Энэрэн хайрлах, нандигнах үйл." },
+    { "cyrillic": "хадгал", "traditional": "ᠬᠠᠳᠠᠭᠠᠯᠠ", "obliqueTraditional": "ᠬᠠᠳᠠᠭᠠᠯᠠ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Хамгаалж авч үлдэх, нөөцлөх үйл." },
+    { "cyrillic": "баярла", "traditional": "ᠪᠠᠶᠠᠷᠯᠠ", "obliqueTraditional": "ᠪᠠᠶᠠᠷᠯᠠ", "hasFleetingN": false, "pos": "Үйл үг", "harmony": "эр", "meaning": "Сэтгэл хангалуун баясах, талархах үйл." },
+    { "cyrillic": "бэлэг", "traditional": "ᠪᠡᠯᠡᠭ", "obliqueTraditional": "ᠪᠡᠯᠡᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Баяр ёслолоор дурсгал болгон өгөх зүйл." },
+    { "cyrillic": "билэг", "traditional": "ᠪᠢᠯᠢᠭ", "obliqueTraditional": "ᠪᠢᠯᠢᠭ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Оюун ухаан, цэцэн билэг." },
+    { "cyrillic": "мэнд", "traditional": "ᠮᠡᠨᠳᠦ", "obliqueTraditional": "ᠮᠡᠨᠳᠦ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Энх амгалан, эрүүл энх." },
+    { "cyrillic": "амар", "traditional": "ᠠᠮᠤᠷ", "obliqueTraditional": "ᠠᠮᠤᠷ", "hasFleetingN": false, "pos": "Тэмдэг нэр", "harmony": "эр", "meaning": "Амар тайван, хялбар төвөггүй." },
+    { "cyrillic": "хана", "traditional": "ᠬᠠᠨ᠎ᠠ", "obliqueTraditional": "ᠬᠠᠨ᠎ᠠ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Гэрийн дугуй модон торон хашлага (мөн: ханах үйл үг)." },
+    { "cyrillic": "эр", "traditional": "ᠡᠷ᠎ᠡ", "obliqueTraditional": "ᠡᠷ᠎ᠡ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Эрэгтэй хүйс, эр хүн (мөн: эрэх хайх үйл үг)." },
+    { "cyrillic": "үр", "traditional": "ᠦᠷ᠎ᠡ", "obliqueTraditional": "ᠦᠷ᠎ᠡ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Ургамлын үр жимс, үр хүүхэд." },
+    { "cyrillic": "өр", "traditional": "ᠥᠷᠥ", "obliqueTraditional": "ᠥᠷᠥ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Төлөх үүрэгтэй зээл авлага." },
+    { "cyrillic": "тал", "traditional": "ᠲᠠᠯ᠎ᠠ", "obliqueTraditional": "ᠲᠠᠯ᠎ᠠ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Өргөн уудам тэгш газар; аливаа юмны хажуу тал." },
+    { "cyrillic": "ар", "traditional": "ᠠᠷᠤ", "obliqueTraditional": "ᠠᠷᠤ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хойд тал, нуруу; уулын сүүдэр тал." },
+    { "cyrillic": "араа", "traditional": "ᠠᠷ᠎ᠠ", "obliqueTraditional": "ᠠᠷ᠎ᠠ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Хоол зажлах арын бүдүүн шүд; араатан." },
+    { "cyrillic": "орон", "traditional": "ᠣᠷᠣᠨ", "obliqueTraditional": "ᠣᠷᠣᠨ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эр", "meaning": "Улс гүрэн, газар нутаг, байр суурь." },
+    { "cyrillic": "гэрээ", "traditional": "ᠭᠡᠷ᠎ᠡ", "obliqueTraditional": "ᠭᠡᠷ᠎ᠡ", "hasFleetingN": false, "pos": "Нэр үг", "harmony": "эм", "meaning": "Хоёр буюу түүнээс дээш талын тохиролцооны бичиг." }
+  ],
+  "homographs": [
+    {
+      "id": "hg_xar",
+      "visualKey": "ᠬᠠᠷᠠ",
+      "variants": [
+        { "cyrillic": "хар", "traditional": "ᠬᠠᠷ᠎ᠠ", "pos": "Тэмдэг нэр", "meaning": "Хөө, нүүрс мэт бараан өнгө.", "note": "Орхицтой (U+180E) бичигдэж нэр, тэмдэг нэр болохыг ялгана." },
+        { "cyrillic": "хар", "traditional": "ᠬᠠᠷᠠ", "pos": "Үйл үг", "meaning": "Нүдээр харах, ажиглах захирах төлөв.", "note": "Сүүлчийн «а» эгшиг орхицгүй холбогдож үйл үгийн үндэс болно." }
+      ]
+    },
+    {
+      "id": "hg_xana",
+      "visualKey": "ᠬᠠᠨᠠ",
+      "variants": [
+        { "cyrillic": "хана", "traditional": "ᠬᠠᠨ᠎ᠠ", "pos": "Нэр үг", "meaning": "Монгол гэрийн модон торон хашлага, барилгын туурга.", "note": "Эцсийн «а» нь орхиц (U+180E)-оор тусгаарлагдана." },
+        { "cyrillic": "хана", "traditional": "ᠬᠠᠨᠠ", "pos": "Үйл үг", "meaning": "Цуснаас ханах буюу сэтгэл ханах үйл үг.", "note": "Орхицгүй холбогдон бичигдэх үйл үгийн үндэс." }
+      ]
+    },
+    {
+      "id": "hg_er",
+      "visualKey": "ᠡᠷᠡ",
+      "variants": [
+        { "cyrillic": "эр", "traditional": "ᠡᠷ᠎ᠡ", "pos": "Нэр үг", "meaning": "Эрэгтэй хүн, эр хүйс.", "note": "Орхицтой «ᠡᠷ᠎ᠡ» бичигдэж нэр үгийг ялгана." },
+        { "cyrillic": "эр", "traditional": "ᠡᠷᠡ", "pos": "Үйл үг", "meaning": "Эрж хайх, эрэлхийлэх үйл үг.", "note": "Орхицгүй «ᠡᠷᠡ» хэлбэрээр үйл үг заана." }
+      ]
+    },
+    {
+      "id": "hg_nar",
+      "visualKey": "ᠨᠠᠷᠠ",
+      "variants": [
+        { "cyrillic": "нар", "traditional": "ᠨᠠᠷ᠎ᠠ", "pos": "Нэр үг", "meaning": "Гэрэл дулаан түгээгч тэнгэрийн нар.", "note": "Орхицтой «ᠨᠠᠷ᠎ᠠ» (нууц «н»-тэй: наран)." },
+        { "cyrillic": "нар", "traditional": " ᠨᠠᠷ", "pos": "Олон тооны нөхцөл", "meaning": "Хүний нэрийн дараа орох олон тооны нөхцөл.", "note": "Салж бичигдэх (U+202F) олон тооны нөхцөл." }
+      ]
+    },
+    {
+      "id": "hg_oron_uran",
+      "visualKey": "ᠤᠷᠤᠨ",
+      "variants": [
+        { "cyrillic": "орон", "traditional": "ᠣᠷᠣᠨ", "pos": "Нэр үг", "meaning": "Улс орон, суух газар нутаг.", "note": "Эхний болон дунд «о» (ᠣ) эгшигтэй." },
+        { "cyrillic": "уран", "traditional": "ᠤᠷᠠᠨ", "pos": "Тэмдэг нэр", "meaning": "Ур чадвартай, гоёмсог уран бүтээлч.", "note": "Эхний үед «у» (ᠤ), хоёрдугаар үед «а» (ᠠ) орно." }
+      ]
+    },
+    {
+      "id": "hg_od_ud",
+      "visualKey": "ᠤᠳᠤ",
+      "variants": [
+        { "cyrillic": "од", "traditional": "ᠣᠳᠤ", "pos": "Нэр үг", "meaning": "Тэнгэрийн гэрэлт од (нууц «н»: одон).", "note": "Дунд «о» ба эцсийн «у» эгшигтэй." },
+        { "cyrillic": "уд", "traditional": "ᠤᠳᠠ", "pos": "Үйл үг", "meaning": "Цаг хугацаа удах, хойшлогдох үйл.", "note": "Үйл үгийн үндэс (удах → удаху)." }
+      ]
+    },
+    {
+      "id": "hg_ur_or",
+      "visualKey": "ᠦᠷᠦ",
+      "variants": [
+        { "cyrillic": "үр", "traditional": "ᠦᠷ᠎ᠡ", "pos": "Нэр үг", "meaning": "Ургамлын үр, үр удам.", "note": "Эцсийн «э» орхицтой «ᠦᠷ᠎ᠡ»." },
+        { "cyrillic": "өр", "traditional": "ᠥᠷᠥ", "pos": "Нэр үг", "meaning": "Өр шир, төлбөрийн үүрэг.", "note": "Эм эгшгийн «ө» (ᠥ) дуудлагатай." }
+      ]
+    },
+    {
+      "id": "hg_tal",
+      "visualKey": "ᠲᠠᠯᠠ",
+      "variants": [
+        { "cyrillic": "тал", "traditional": "ᠲᠠᠯ᠎ᠠ", "pos": "Нэр үг", "meaning": "Өргөн уудам тал газар, зүг чиг.", "note": "Орхицтой «ᠲᠠᠯ᠎ᠠ» бичигдэнэ." },
+        { "cyrillic": "тал", "traditional": "ᠲᠠᠯᠠ", "pos": "Тоо, хэмжээний үг", "meaning": "Хагас хувь, тал хувь.", "note": "Утгын ялгаанаас шалтгаалан хам сэдвээр ялгана." }
+      ]
+    },
+    {
+      "id": "hg_ger",
+      "visualKey": "ᠭᠡᠷ",
+      "variants": [
+        { "cyrillic": "гэр", "traditional": "ᠭᠡᠷ", "pos": "Нэр үг", "meaning": "Монгол гэр, орон сууц.", "note": "Орхицгүй «ᠭᠡᠷ» хэлбэр." },
+        { "cyrillic": "гэрээ", "traditional": "ᠭᠡᠷ᠎ᠡ", "pos": "Нэр үг", "meaning": "Хэлцэл, албан гэрээ бичиг.", "note": "Орхицтой «ᠭᠡᠷ᠎ᠡ» буюу урт «ээ» дуудагдана." }
+      ]
+    },
+    {
+      "id": "hg_ar_araa",
+      "visualKey": "ᠠᠷᠠ",
+      "variants": [
+        { "cyrillic": "ар", "traditional": "ᠠᠷᠤ", "pos": "Нэр үг", "meaning": "Ар тал, хойд зүг, уулын ар.", "note": "Эцэстээ «у» (ᠤ) эгшигтэй бичигдэнэ." },
+        { "cyrillic": "араа", "traditional": "ᠠᠷ᠎ᠠ", "pos": "Нэр үг", "meaning": "Амны арын зажлуур шүд.", "note": "Эцсийн «а» орхиц (U+180E)-оор тусгаарлагдана." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  NNBSP,
+  analyzeCyrillicWord,
+  analyzeTraditionalWord,
+  translateText,
+} from '../src/engine/morphology.js';
+
+let passed = 0;
+
+function check(label, fn) {
+  try {
+    fn();
+    passed++;
+    console.log(`PASS: ${label}`);
+  } catch (err) {
+    console.error(`FAIL: ${label}`);
+    console.error(err);
+    process.exitCode = 1;
+  }
+}
+
+// 1. 5+ Энгийн үгс
+const regularCases = [
+  ['ном', 'ᠨᠣᠮ'],
+  ['гэр', 'ᠭᠡᠷ'],
+  ['багш', 'ᠪᠠᠭᠰᠢ'],
+  ['монгол', 'ᠮᠣᠩᠭᠣᠯ'],
+  ['бичиг', 'ᠪᠢᠴᠢᠭ'],
+];
+
+for (const [cyr, expectedTrad] of regularCases) {
+  check(`Regular: ${cyr} -> ${expectedTrad}`, () => {
+    const res = analyzeCyrillicWord(cyr);
+    assert.equal(res.output, expectedTrad);
+    assert.equal(res.segments.length, 1);
+  });
+}
+
+// 2. 5+ Олон нөхцөлт үгс
+const multiSuffixCases = [
+  { word: 'сургуулиудаасаа', minSegments: 4, mustContain: NNBSP },
+  { word: 'ямааныхаа', minSegments: 3, mustContain: 'ᠢᠮᠠᠭᠠᠨ' },
+  { word: 'модноосоо', minSegments: 3, mustContain: 'ᠮᠣᠳᠤᠨ' },
+  { word: 'дээлтэйгээ', minSegments: 3, mustContain: 'ᠳᠡᠪᠡᠯ' },
+  { word: 'сурагчдадаа', minSegments: 5, mustContain: 'ᠰᠤᠷ' },
+  { word: 'ажилчдын', minSegments: 4, mustContain: 'ᠠᠵᠢᠯ' },
+  { word: 'түүхийнхээ', minSegments: 3, mustContain: 'ᠲᠡᠦᠬᠡ' },
+  { word: 'модны', minSegments: 2, mustContain: `ᠮᠣᠳᠤᠨ${NNBSP}ᠤ` },
+];
+
+for (const tc of multiSuffixCases) {
+  check(`Multi-suffix: ${tc.word}`, () => {
+    const res = analyzeCyrillicWord(tc.word);
+    assert.ok(
+      res.segments.length >= tc.minSegments,
+      `Expected >= ${tc.minSegments} segments for ${tc.word}, got ${res.segments.length}: ${JSON.stringify(res.segments.map((s) => s.cyrillic))}`
+    );
+    assert.ok(
+      res.output.includes(tc.mustContain),
+      `Expected "${tc.mustContain}" in "${res.output}"`
+    );
+    console.log(
+      `   segments: ${res.segments.map((s) => `[${s.type}:${s.cyrillic}/${s.traditional}]`).join(' + ')}`
+    );
+  });
+}
+
+// 3. 5+ Уламжлалт бичлэгтэй үгс (Irregulars)
+const irregularCases = [
+  ['дээл', 'ᠳᠡᠪᠡᠯ'],
+  ['түүх', 'ᠲᠡᠦᠬᠡ'],
+  ['уул', 'ᠠᠭᠤᠯᠠ'],
+  ['хаан', 'ᠬᠠᠭᠠᠨ'],
+  ['нүүр', 'ᠨᠢᠭᠦᠷ'],
+  ['сүү', 'ᠰᠦᠨ'],
+  ['баатар', 'ᠪᠠᠭᠠᠲᠤᠷ'],
+  ['ерөөл', 'ᠢᠷᠦᠭᠡᠯ'],
+];
+
+for (const [cyr, expectedTrad] of irregularCases) {
+  check(`Irregular: ${cyr} -> ${expectedTrad}`, () => {
+    const res = analyzeCyrillicWord(cyr);
+    assert.equal(res.output, expectedTrad);
+    assert.ok(res.irregular !== null, `Expected irregular metadata for ${cyr}`);
+  });
+}
+
+// 4. Нууц "н" шалгалт
+check('Fleeting-N: ямааны & модны', () => {
+  const y = analyzeCyrillicWord('ямааны');
+  assert.equal(y.fleetingN?.triggered, true);
+  assert.equal(y.output, `ᠢᠮᠠᠭᠠᠨ${NNBSP}ᠤ`);
+
+  const m = analyzeCyrillicWord('модны');
+  assert.equal(m.fleetingN?.triggered, true);
+  assert.equal(m.output, `ᠮᠣᠳᠤᠨ${NNBSP}ᠤ`);
+});
+
+// 5. Ижил бичлэгтэй үгс (Homographs)
+for (const hgWord of ['хар', 'хана', 'эр']) {
+  check(`Homograph: ${hgWord}`, () => {
+    const res = analyzeCyrillicWord(hgWord);
+    assert.ok(Array.isArray(res.homographs) && res.homographs.length >= 2);
+  });
+}
+
+// 6. Буцаах орчуулга (Traditional -> Cyrillic) ба NNBSP хадгалалт
+check('Reverse Traditional -> Cyrillic & NNBSP sentence preservation', () => {
+  assert.equal(analyzeTraditionalWord('ᠳᠡᠪᠡᠯ').output, 'дээл');
+  assert.equal(analyzeTraditionalWord('ᠠᠭᠤᠯᠠ').output, 'уул');
+  assert.equal(analyzeTraditionalWord(`ᠮᠣᠳᠤᠨ${NNBSP}ᠤ`).output, 'модны');
+
+  const sentence = `ᠮᠣᠩᠭᠣᠯ ᠤᠯᠤᠰ${NNBSP}ᠤᠨ ᠲᠡᠦᠬᠡ`;
+  const tr = translateText(sentence, 'trad-to-cyr');
+  assert.equal(tr.tokens.length, 3);
+  assert.equal(tr.outputText, 'монгол улсын түүх');
+});
+
+// 7. Zero-English UI шалгалт
+check('Zero-English UI check in components and index.html', () => {
+  const uiFiles = [
+    path.resolve('index.html'),
+    path.resolve('src/App.jsx'),
+    ...fs.readdirSync(path.resolve('src/components')).map((f) => path.resolve('src/components', f)),
+  ];
+  const forbiddenEnglishUiWords = /\b(Translate|Copy|Clear|Dictionary|Quiz|Settings|Submit|Next|Score|Streak|Error|Loading|Search|Select|Root|Suffix|Vowel|Consonant|Home|About)\b/;
+  for (const filePath of uiFiles) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    // Зөвхөн JSX-ийн харагдах текст эсвэл placeholder/title утгаас шалгах
+    const visibleMatches = [...content.matchAll(/(?:placeholder|title|aria-label)=["']([^"']+)["']|>([^<>{}\n]+)</g)];
+    for (const m of visibleMatches) {
+      const txt = (m[1] || m[2] || '').trim();
+      if (!txt) continue;
+      assert.ok(
+        !forbiddenEnglishUiWords.test(txt),
+        `Found English UI text "${txt}" in ${path.basename(filePath)}`
+      );
+    }
+  }
+});
+
+console.log(`\nНийт амжилттай шалгасан тест: ${passed}`);

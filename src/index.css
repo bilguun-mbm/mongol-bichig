@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --bg-parchment: #f8f5ee;
+  --bg-card: #ffffff;
+  --border-warm: #e5dec9;
+  --ink-primary: #1c1917;
+  --ink-muted: #57534e;
+  --accent-lapis: #1d4e89;
+  --accent-ochre: #c2831a;
+  --accent-seal: #b91c1c;
+  --accent-jade: #047857;
+}
+
+body {
+  font-family: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-parchment);
+  color: var(--ink-primary);
+}
+
+.font-serif-mn {
+  font-family: 'Noto Serif', 'Times New Roman', serif;
+}
+
+.mongol-vertical {
+  font-family: 'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif;
+  writing-mode: vertical-lr;
+  text-orientation: sideways;
+  font-feature-settings: "ccmp" 1, "locl" 1, "init" 1, "medi" 1, "fina" 1, "isol" 1, "liga" 1, "calt" 1;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}
+
+.mongol-font-print {
+  font-family: 'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif;
+  color: #1c1917;
+}
+
+.mongol-font-brush {
+  font-family: 'Mongolian Baiti', 'Noto Sans Mongolian', serif;
+  color: #2c1e16;
+  font-weight: 500;
+  text-shadow: 0.4px 0.4px 0px rgba(44, 30, 22, 0.14);
+}
+
+.calligraphy-paper {
+  background-color: #fbf7ed;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 43px,
+      rgba(194, 131, 26, 0.14) 43px,
+      rgba(194, 131, 26, 0.14) 44px
+    );
+}
+
+.mongol-inline {
+  font-family: 'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif;
+}
+
+/* Custom warm horizontal scrollbar for vertical-lr containers */
+.scroll-parchment::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.scroll-parchment::-webkit-scrollbar-track {
+  background: #f1ece0;
+  border-radius: 9999px;
+}
+
+.scroll-parchment::-webkit-scrollbar-thumb {
+  background: #d1c4a8;
+  border-radius: 9999px;
+}
+
+.scroll-parchment::-webkit-scrollbar-thumb:hover {
+  background: #b6a481;
+}
+
+@keyframes ulziiSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-ulzii-spin {
+  animation: ulziiSpin 6s linear infinite;
+}

@@ -1,0 +1,763 @@
+{
+  "strokeGlossary": {
+    "титим": "Үсгийн эхний байрлалд дээш өргөгдсөн титэм мэт эхлэл зураас.",
+    "шүд": "Нуруунаас зүүн тийш богино цухуйх шүд хэлбэрт махбод (а, э, н, х, г зэрэгт).",
+    "шилбэ": "Нуруунаас урт сунан гарах босоо буюу хажуу шулуун зураас (и, л, т, д, ч, ж зэрэгт).",
+    "гэдэс": "Цагираг мэт махийсан бөөрөнхий гэдэс махбод (о, у, ө, ү, б, п, т, д зэрэгт).",
+    "нум": "Харвааны нум мэт хотойсон муруй зураас (х, г, к зэрэгт).",
+    "сүүл": "Үгийн адгийн байрлалд баруун эсвэл зүүн тийш сунан татагдах төгсгөл.",
+    "орхиц": "Үгийн төгсгөлд ганц «а/э» эгшгийг таслан бичихэд гарах салсан сүүл (U+180E).",
+    "эвэр": "Дээш болон хажуу тийш эргэсэн эвэр мэт махбод (ч, ж, ц, з, эгшигт).",
+    "завж": "Зузаан буюу өнцөгт давхар эргэлт (б, п, в, ф зэрэгт).",
+    "цэг": "Ижил дүрст үсгийг ялгах 1 эсвэл 2 дусал тэмдэг (н, г, ш)."
+  },
+  "letters": [
+    {
+      "id": "a",
+      "cyrillic": "А",
+      "traditional": "ᠠ",
+      "codepoint": "U+1820",
+      "name": "А эгшиг",
+      "category": "vowel",
+      "harmony": "эр",
+      "forms": { "isolated": "ᠠ", "initial": "ᠠ‍", "medial": "‍ᠠ‍", "final": "‍ᠠ" },
+      "strokes": {
+        "initial": ["титим", "шүд"],
+        "medial": ["шүд"],
+        "final": ["сүүл", "орхиц"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд «титим + шүд» гэсэн хоёр махбодоор бичигдэнэ.",
+        "medial": "Дунд орвол ганц «шүд» хэлбэртэй байна.",
+        "final": "Адгийн байрлалд зүүн эсвэл баруун тийш татсан «сүүл» (эсвэл орхиц)-ээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "ах", "traditional": "ᠠᠬ᠎ᠠ", "meaning": "ах" },
+        "medial": { "cyrillic": "мал", "traditional": "ᠮᠠᠯ", "meaning": "мал" },
+        "final": { "cyrillic": "хана", "traditional": "ᠬᠠᠨ᠎ᠠ", "meaning": "гэрийн хана" }
+      }
+    },
+    {
+      "id": "e",
+      "cyrillic": "Э",
+      "traditional": "ᠡ",
+      "codepoint": "U+1821",
+      "name": "Э эгшиг",
+      "category": "vowel",
+      "harmony": "эм",
+      "forms": { "isolated": "ᠡ", "initial": "ᠡ‍", "medial": "‍ᠡ‍", "final": "‍ᠡ" },
+      "strokes": {
+        "initial": ["титим", "шүд"],
+        "medial": ["шүд"],
+        "final": ["сүүл", "орхиц"]
+      },
+      "strokeNotes": {
+        "initial": "Эм эгшгийн «Э» үсэг эхэнд титимтэй боловч шүдээрээ «А»-аас илүү богино жигд харагддаг (ганц титимтэй).",
+        "medial": "Дунд орвол ганц «шүд» хэлбэртэй (А үсэгтэй ижил, хам сэдвээр ялгана).",
+        "final": "Адгийн байрлалд сүүл эсвэл орхицор төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "эх", "traditional": "ᠡᠬᠡ", "meaning": "эх" },
+        "medial": { "cyrillic": "гэр", "traditional": "ᠭᠡᠷ", "meaning": "гэр" },
+        "final": { "cyrillic": "эмээ", "traditional": "ᠡᠮᠡᠭᠡ", "meaning": "эмээ" }
+      }
+    },
+    {
+      "id": "i",
+      "cyrillic": "И",
+      "traditional": "ᠢ",
+      "codepoint": "U+1822",
+      "name": "И эгшиг",
+      "category": "vowel",
+      "harmony": "саармаг",
+      "forms": { "isolated": "ᠢ", "initial": "ᠢ‍", "medial": "‍ᠢ‍", "final": "‍ᠢ" },
+      "strokes": {
+        "initial": ["титим", "шилбэ"],
+        "medial": ["шилбэ"],
+        "final": ["нум", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд «титим + урт шилбэ» хэлбэртэй.",
+        "medial": "Дунд урт сунасан «шилбэ» болно (хоёр шилбэ дараалбал урт шилбэ үүснэ).",
+        "final": "Адгийн байрлалд нумарсан богино сүүлээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "ирэх", "traditional": "ᠢᠷᠡᠬᠦ", "meaning": "ирэх" },
+        "medial": { "cyrillic": "бичиг", "traditional": "ᠪᠢᠴᠢᠭ", "meaning": "бичиг" },
+        "final": { "cyrillic": "морь", "traditional": "ᠮᠣᠷᠢ", "meaning": "морь" }
+      }
+    },
+    {
+      "id": "o",
+      "cyrillic": "О",
+      "traditional": "ᠣ",
+      "codepoint": "U+1823",
+      "name": "О эгшиг",
+      "category": "vowel",
+      "harmony": "эр",
+      "forms": { "isolated": "ᠣ", "initial": "ᠣ‍", "medial": "‍ᠣ‍", "final": "‍ᠣ" },
+      "strokes": {
+        "initial": ["титим", "гэдэс"],
+        "medial": ["гэдэс"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд «титим + гэдэс» хэлбэрээр бичигдэнэ.",
+        "medial": "Дунд бөөрөнхий «гэдэс» махбод болно.",
+        "final": "Адгийн байрлалд «гэдэс» хэлбэрээр дуусна."
+      },
+      "examples": {
+        "initial": { "cyrillic": "од", "traditional": "ᠣᠳᠤ", "meaning": "од" },
+        "medial": { "cyrillic": "ном", "traditional": "ᠨᠣᠮ", "meaning": "ном" },
+        "final": { "cyrillic": "мод", "traditional": "ᠮᠣᠳᠤ", "meaning": "мод" }
+      }
+    },
+    {
+      "id": "u",
+      "cyrillic": "У",
+      "traditional": "ᠤ",
+      "codepoint": "U+1824",
+      "name": "У эгшиг",
+      "category": "vowel",
+      "harmony": "эр",
+      "forms": { "isolated": "ᠤ", "initial": "ᠤ‍", "medial": "‍ᠤ‍", "final": "‍ᠤ" },
+      "strokes": {
+        "initial": ["титим", "гэдэс"],
+        "medial": ["гэдэс"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Дүрс нь «О» эгшигтэй ижил «титим + гэдэс» байна.",
+        "medial": "Дунд «гэдэс» хэлбэртэй (үгийн утга ба авиагаар ялгана).",
+        "final": "Адгийн байрлалд дугуй гэдсээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "ус", "traditional": "ᠤᠰᠤ", "meaning": "ус" },
+        "medial": { "cyrillic": "хуруу", "traditional": "ᠬᠤᠷᠤᠭᠤ", "meaning": "хуруу" },
+        "final": { "cyrillic": "шувуу", "traditional": "ᠰᠢᠪᠠᠭᠤ", "meaning": "шувуу" }
+      }
+    },
+    {
+      "id": "oe",
+      "cyrillic": "Ө",
+      "traditional": "ᠥ",
+      "codepoint": "U+1825",
+      "name": "Ө эгшиг",
+      "category": "vowel",
+      "harmony": "эм",
+      "forms": { "isolated": "ᠥ", "initial": "ᠥ‍", "medial": "‍ᠥ‍", "final": "‍ᠥ" },
+      "strokes": {
+        "initial": ["титим", "гэдэс", "шилбэ"],
+        "medial": ["гэдэс", "шилбэ"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхний үед орвол «титим + гэдэс + шилбэ» гэж шилбэтэй гэдсээр ялгаран бичигдэнэ.",
+        "medial": "Эхний үеийн дараах үед ихэвчлэн дан гэдэс хэлбэртэй бичигдэнэ.",
+        "final": "Адгийн байрлалд гэдэс эсвэл шилбэт гэдсээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "өдөр", "traditional": "ᠡᠳᠦᠷ", "meaning": "өдөр" },
+        "medial": { "cyrillic": "мөнгө", "traditional": "ᠮᠥᠩᠭᠦ", "meaning": "мөнгө" },
+        "final": { "cyrillic": "төр", "traditional": "ᠲᠥᠷᠥ", "meaning": "төр" }
+      }
+    },
+    {
+      "id": "ue",
+      "cyrillic": "Ү",
+      "traditional": "ᠦ",
+      "codepoint": "U+1826",
+      "name": "Ү эгшиг",
+      "category": "vowel",
+      "harmony": "эм",
+      "forms": { "isolated": "ᠦ", "initial": "ᠦ‍", "medial": "‍ᠦ‍", "final": "‍ᠦ" },
+      "strokes": {
+        "initial": ["титим", "гэдэс", "шилбэ"],
+        "medial": ["гэдэс", "шилбэ"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд орвол «титим + гэдэс + шилбэ» буюу шилбэтэй гэдсээр бичигдэнэ.",
+        "medial": "Хоёрдугаар үеэс хойш дан гэдсээр бичигдэх түгээмэл.",
+        "final": "Эцсийн байрлалд дугуй гэдэс хэлбэртэй байна."
+      },
+      "examples": {
+        "initial": { "cyrillic": "үг", "traditional": "ᠦᠭᠡ", "meaning": "үг" },
+        "medial": { "cyrillic": "нүүр", "traditional": "ᠨᠢᠭᠦᠷ", "meaning": "нүүр" },
+        "final": { "cyrillic": "дүү", "traditional": "ᠳᠡᠭᠦᠦ", "meaning": "дүү" }
+      }
+    },
+    {
+      "id": "n",
+      "cyrillic": "Н",
+      "traditional": "ᠨ",
+      "codepoint": "U+1828",
+      "name": "На үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠨ", "initial": "ᠨ‍", "medial": "‍ᠨ‍", "final": "‍ᠨ" },
+      "strokes": {
+        "initial": ["титим", "цэг"],
+        "medial": ["шүд", "цэг"],
+        "final": ["шүд", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд баруун тийш титимтэй, зүүн талдаа 1 «цэг»-тэй.",
+        "medial": "Дунд эгшгийн өмнө орвол 1 «цэг»-тэй шүд, гийгүүлэгчийн өмнө цэггүй шүд болно.",
+        "final": "Адгийн байрлалд сүүл татаж төгсөнө (орхицын өмнө цэггүй байна)."
+      },
+      "examples": {
+        "initial": { "cyrillic": "ном", "traditional": "ᠨᠣᠮ", "meaning": "ном" },
+        "medial": { "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠣᠯ", "meaning": "монгол" },
+        "final": { "cyrillic": "хаан", "traditional": "ᠬᠠᠭᠠᠨ", "meaning": "хаан" }
+      },
+      "syllables": { "а": "ᠨᠠ", "э": "ᠨᠡ", "и": "ᠨᠢ", "о": "ᠨᠣ", "у": "ᠨᠤ", "ө": "ᠨᠥ", "ү": "ᠨᠦ" }
+    },
+    {
+      "id": "ng",
+      "cyrillic": "НГ",
+      "traditional": "ᠩ",
+      "codepoint": "U+1829",
+      "name": "Анг үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠩ", "initial": "ᠩ‍", "medial": "‍ᠩ‍", "final": "‍ᠩ" },
+      "strokes": {
+        "initial": ["шүд"],
+        "medial": ["шүд", "гэдэс"],
+        "final": ["шүд", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Үгийн эхэнд ордоггүй, үе болон үгийн төгсгөлд орно.",
+        "medial": "Дунд «н» шүд ба «г/к» нумын нийлэмжээр бичигдэнэ.",
+        "final": "Адгийн байрлалд давхар шүдэт сүүлээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "—", "traditional": "ᠩ", "meaning": "эхэнд ордоггүй" },
+        "medial": { "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠣᠯ", "meaning": "монгол" },
+        "final": { "cyrillic": "байшин", "traditional": "ᠪᠠᠶᠢᠰᠢᠩ", "meaning": "байшин" }
+      },
+      "syllables": { "а": "ᠩᠠ", "э": "ᠩᠡ", "и": "ᠩᠢ", "о": "ᠩᠣ", "у": "ᠩᠤ", "ө": "ᠩᠥ", "ү": "ᠩᠦ" }
+    },
+    {
+      "id": "b",
+      "cyrillic": "Б",
+      "traditional": "ᠪ",
+      "codepoint": "U+182A",
+      "name": "Ба үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠪ", "initial": "ᠪ‍", "medial": "‍ᠪ‍", "final": "‍ᠪ" },
+      "strokes": {
+        "initial": ["гэдэс", "завж"],
+        "medial": ["гэдэс", "завж"],
+        "final": ["гэдэс", "завж"]
+      },
+      "strokeNotes": {
+        "initial": "Баруун тал руугаа цүлхийсэн гэдэс ба дотор завжтай.",
+        "medial": "Дунд орвол зүүн бус баруун тийш харсан бөөрөнхий гэдэс байна.",
+        "final": "Адгийн байрлалд сүүлгүй, зузаан завжаар төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "багш", "traditional": "ᠪᠠᠭᠰᠢ", "meaning": "багш" },
+        "medial": { "cyrillic": "дээл", "traditional": "ᠳᠡᠪᠡᠯ", "meaning": "дээл" },
+        "final": { "cyrillic": "авах", "traditional": "ᠠᠪᠬᠤ", "meaning": "авах" }
+      },
+      "syllables": { "а": "ᠪᠠ", "э": "ᠪᠡ", "и": "ᠪᠢ", "о": "ᠪᠣ", "у": "ᠪᠤ", "ө": "ᠪᠥ", "ү": "ᠪᠦ" }
+    },
+    {
+      "id": "p",
+      "cyrillic": "П",
+      "traditional": "ᠫ",
+      "codepoint": "U+182B",
+      "name": "Па үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠫ", "initial": "ᠫ‍", "medial": "‍ᠫ‍", "final": "‍ᠫ" },
+      "strokes": {
+        "initial": ["гэдэс", "эвэр"],
+        "medial": ["гэдэс", "эвэр"],
+        "final": ["гэдэс", "эвэр"]
+      },
+      "strokeNotes": {
+        "initial": "«Б» үсэгтэй төстэй боловч дээд хэсэгтээ өргөсгөсөн чих буюу эвэртэй.",
+        "medial": "Дунд эвэртэй баруун гэдэс хэлбэртэй.",
+        "final": "Адгийн байрлалд хаалттай чихтэй гэдсээр дуусна."
+      },
+      "examples": {
+        "initial": { "cyrillic": "пүүз", "traditional": "ᠫᠦᠦᠵᠦ", "meaning": "гутал" },
+        "medial": { "cyrillic": "аптек", "traditional": "ᠠᠫᠲᠧᠻ", "meaning": "эмийн сан" },
+        "final": { "cyrillic": "—", "traditional": "ᠫ", "meaning": "гадаад үгэнд" }
+      },
+      "syllables": { "а": "ᠫᠠ", "э": "ᠫᠡ", "и": "ᠫᠢ", "о": "ᠫᠣ", "у": "ᠫᠤ", "ө": "ᠫᠥ", "ү": "ᠫᠦ" }
+    },
+    {
+      "id": "q",
+      "cyrillic": "Х",
+      "traditional": "ᠬ",
+      "codepoint": "U+182C",
+      "name": "Ха үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠬ", "initial": "ᠬ‍", "medial": "‍ᠬ‍", "final": "‍ᠬ" },
+      "strokes": {
+        "initial": ["нум", "шүд"],
+        "medial": ["шүд", "нум"],
+        "final": ["нум", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эр үгэнд 2 богино шүд мэт задгай титим; эм үгэнд дугуй нумарсан гэдэстэй байна.",
+        "medial": "Эр үгэнд хоёр шүд дараална; эм үгэнд гүдгэр нум хэлбэртэй бичигдэнэ.",
+        "final": "Эм үгэнд гадагш татсан нуман сүүлээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "хаан", "traditional": "ᠬᠠᠭᠠᠨ", "meaning": "хаан" },
+        "medial": { "cyrillic": "түүх", "traditional": "ᠲᠡᠦᠬᠡ", "meaning": "түүх" },
+        "final": { "cyrillic": "эх", "traditional": "ᠡᠬᠡ", "meaning": "эх" }
+      },
+      "syllables": { "а": "ᠬᠠ", "э": "ᠬᠡ", "и": "ᠬᠢ", "о": "ᠬᠣ", "у": "ᠬᠤ", "ө": "ᠬᠥ", "ү": "ᠬᠦ" }
+    },
+    {
+      "id": "g",
+      "cyrillic": "Г",
+      "traditional": "ᠭ",
+      "codepoint": "U+182D",
+      "name": "Га үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠭ", "initial": "ᠭ‍", "medial": "‍ᠭ‍", "final": "‍ᠭ" },
+      "strokes": {
+        "initial": ["нум", "шүд", "цэг"],
+        "medial": ["шүд", "нум", "цэг"],
+        "final": ["нум", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эр үгэнд зүүн талдаа 2 цэгтэй давхар шүд; эм үгэнд цэггүй нум хэлбэртэй.",
+        "medial": "Эр үгэнд 2 цэгтэй; эм үгэнд цэггүй муруй нумаар бичигдэнэ.",
+        "final": "Адгийн байрлалд сүүлгүй давхар нум эсвэл гэдсээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "гэр", "traditional": "ᠭᠡᠷ", "meaning": "гэр" },
+        "medial": { "cyrillic": "уул", "traditional": "ᠠᠭᠤᠯᠠ", "meaning": "уул" },
+        "final": { "cyrillic": "бичиг", "traditional": "ᠪᠢᠴᠢᠭ", "meaning": "бичиг" }
+      },
+      "syllables": { "а": "ᠭᠠ", "э": "ᠭᠡ", "и": "ᠭᠢ", "о": "ᠭᠣ", "у": "ᠭᠤ", "ө": "ᠭᠥ", "ү": "ᠭᠦ" }
+    },
+    {
+      "id": "m",
+      "cyrillic": "М",
+      "traditional": "ᠮ",
+      "codepoint": "U+182E",
+      "name": "Ма үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠮ", "initial": "ᠮ‍", "medial": "‍ᠮ‍", "final": "‍ᠮ" },
+      "strokes": {
+        "initial": ["титим", "эвэр"],
+        "medial": ["эвэр"],
+        "final": ["эвэр", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Зүүн тал руугаа цухуйж махийсан гогцоот эвэртэй.",
+        "medial": "Дунд орвол үзүүр нь дээш эргэсэн өвөрмөц эврээр танигдана.",
+        "final": "Адгийн байрлалд унжсан сүүлээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "мод", "traditional": "ᠮᠣᠳᠤ", "meaning": "мод" },
+        "medial": { "cyrillic": "ямаа", "traditional": "ᠢᠮᠠᠭ᠎ᠠ", "meaning": "ямаа" },
+        "final": { "cyrillic": "ном", "traditional": "ᠨᠣᠮ", "meaning": "ном" }
+      },
+      "syllables": { "а": "ᠮᠠ", "э": "ᠮᠡ", "и": "ᠮᠢ", "о": "ᠮᠣ", "у": "ᠮᠤ", "ө": "ᠮᠥ", "ү": "ᠮᠦ" }
+    },
+    {
+      "id": "l",
+      "cyrillic": "Л",
+      "traditional": "ᠯ",
+      "codepoint": "U+182F",
+      "name": "Ла үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠯ", "initial": "ᠯ‍", "medial": "‍ᠯ‍", "final": "‍ᠯ" },
+      "strokes": {
+        "initial": ["титим", "шилбэ", "эвэр"],
+        "medial": ["шилбэ", "эвэр"],
+        "final": ["эвэр", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Ховор тохиолдох эхэнд дэгээ хэлбэртэй шилбэ-эврээр эхэлнэ.",
+        "medial": "Дунд орвол доошоо нугарсан урт эвэр хэлбэртэй.",
+        "final": "Адгийн байрлалд зүүн тийш эргэсэн хурц сүүлээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "лаа", "traditional": "ᠯᠠ", "meaning": "лаа" },
+        "medial": { "cyrillic": "уул", "traditional": "ᠠᠭᠤᠯᠠ", "meaning": "уул" },
+        "final": { "cyrillic": "мал", "traditional": "ᠮᠠᠯ", "meaning": "мал" }
+      },
+      "syllables": { "а": "ᠯᠠ", "э": "ᠯᠡ", "и": "ᠯᠢ", "о": "ᠯᠣ", "у": "ᠯᠤ", "ө": "ᠯᠥ", "ү": "ᠯᠦ" }
+    },
+    {
+      "id": "s",
+      "cyrillic": "С",
+      "traditional": "ᠰ",
+      "codepoint": "U+1830",
+      "name": "Са үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠰ", "initial": "ᠰ‍", "medial": "‍ᠰ‍", "final": "‍ᠰ" },
+      "strokes": {
+        "initial": ["завж", "шилбэ"],
+        "medial": ["завж", "шилбэ"],
+        "final": ["завж", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Зүүн талдаа хазайсан гурвалжин завж буюу оньтой.",
+        "medial": "Дунд орвол мушгирсан оньтой завж хэлбэртэй.",
+        "final": "Адгийн байрлалд баруун тийш татсан сүүлээр дуусна."
+      },
+      "examples": {
+        "initial": { "cyrillic": "сайн", "traditional": "ᠰᠠᠶᠢᠨ", "meaning": "сайн" },
+        "medial": { "cyrillic": "ус", "traditional": "ᠤᠰᠤ", "meaning": "ус" },
+        "final": { "cyrillic": "улс", "traditional": "ᠤᠯᠤᠰ", "meaning": "улс" }
+      },
+      "syllables": { "а": "ᠰᠠ", "э": "ᠰᠡ", "и": "ᠰᠢ", "о": "ᠰᠣ", "у": "ᠰᠤ", "ө": "ᠰᠥ", "ү": "ᠰᠦ" }
+    },
+    {
+      "id": "sh",
+      "cyrillic": "Ш",
+      "traditional": "ᠱ",
+      "codepoint": "U+1831",
+      "name": "Ша үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠱ", "initial": "ᠱ‍", "medial": "‍ᠱ‍", "final": "‍ᠱ" },
+      "strokes": {
+        "initial": ["завж", "цэг"],
+        "medial": ["завж", "цэг"],
+        "final": ["завж", "сүүл", "цэг"]
+      },
+      "strokeNotes": {
+        "initial": "«С» үсгийн адил дүрстэй боловч баруун талдаа 2 цэгтэй (гэхдээ «ши» үед ихэвчлэн цэггүй «ᠰᠢ» бичнэ).",
+        "medial": "Дунд хоёр цэгээрээ «С»-ээс ялгарна.",
+        "final": "Адгийн байрлалд хоёр цэгтэй сүүлээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "шар", "traditional": "ᠰᠢᠷ᠎ᠠ", "meaning": "шар" },
+        "medial": { "cyrillic": "байшин", "traditional": "ᠪᠠᠶᠢᠰᠢᠩ", "meaning": "байшин" },
+        "final": { "cyrillic": "багш", "traditional": "ᠪᠠᠭᠰᠢ", "meaning": "багш" }
+      },
+      "syllables": { "а": "ᠱᠠ", "э": "ᠱᠡ", "и": "ᠱᠢ", "о": "ᠱᠣ", "у": "ᠱᠤ", "ө": "ᠱᠥ", "ү": "ᠱᠦ" }
+    },
+    {
+      "id": "t",
+      "cyrillic": "Т",
+      "traditional": "ᠲ",
+      "codepoint": "U+1832",
+      "name": "Та үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠲ", "initial": "ᠲ‍", "medial": "‍ᠲ‍", "final": "‍ᠲ" },
+      "strokes": {
+        "initial": ["гэдэс", "шилбэ"],
+        "medial": ["гэдэс", "шилбэ"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд шилбэтэй гэдэс (зүүн тийш шилбэ, гэдэс дагана).",
+        "medial": "Дунд эгшгийн өмнө орвол «Д»-тэй ижил шилбэтэй гэдэс харагдана.",
+        "final": "Адгийн байрлалд дугуй эргэсэн завж сүүлээр ялгарна."
+      },
+      "examples": {
+        "initial": { "cyrillic": "түүх", "traditional": "ᠲᠡᠦᠬᠡ", "meaning": "түүх" },
+        "medial": { "cyrillic": "баатар", "traditional": "ᠪᠠᠭᠠᠲᠤᠷ", "meaning": "баатар" },
+        "final": { "cyrillic": "хот", "traditional": "ᠬᠣᠲᠠ", "meaning": "хот" }
+      },
+      "syllables": { "а": "ᠲᠠ", "э": "ᠲᠡ", "и": "ᠲᠢ", "о": "ᠲᠣ", "у": "ᠲᠤ", "ө": "ᠲᠥ", "ү": "ᠲᠦ" }
+    },
+    {
+      "id": "d",
+      "cyrillic": "Д",
+      "traditional": "ᠳ",
+      "codepoint": "U+1833",
+      "name": "Да үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠳ", "initial": "ᠳ‍", "medial": "‍ᠳ‍", "final": "‍ᠳ" },
+      "strokes": {
+        "initial": ["гэдэс", "шилбэ"],
+        "medial": ["гэдэс", "шилбэ"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд «Т»-тэй ижил шилбэтэй гэдэс хэлбэртэй (харин «да» үед ихэвчлэн шилбэ нь дээр).",
+        "medial": "Дунд гийгүүлэгчийн өмнө гэдэс-шүд, эгшгийн өмнө шилбэт гэдсээр бичигдэнэ.",
+        "final": "Адгийн байрлалд гэдэс + сүүл татан төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "дээл", "traditional": "ᠳᠡᠪᠡᠯ", "meaning": "дээл" },
+        "medial": { "cyrillic": "мод", "traditional": "ᠮᠣᠳᠤ", "meaning": "мод" },
+        "final": { "cyrillic": "ард", "traditional": "ᠠᠷᠠᠳ", "meaning": "ард" }
+      },
+      "syllables": { "а": "ᠳᠠ", "э": "ᠳᠡ", "и": "ᠳᠢ", "о": "ᠳᠣ", "у": "ᠳᠤ", "ө": "ᠳᠥ", "ү": "ᠳᠦ" }
+    },
+    {
+      "id": "ch",
+      "cyrillic": "Ч",
+      "traditional": "ᠴ",
+      "codepoint": "U+1834",
+      "name": "Ча үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠴ", "initial": "ᠴ‍", "medial": "‍ᠴ‍", "final": "‍ᠴ" },
+      "strokes": {
+        "initial": ["эвэр", "шилбэ"],
+        "medial": ["эвэр", "шилбэ"],
+        "final": ["эвэр", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Хоёр салаа эвэрт сэрээ мэт хэлбэрээр эхэлнэ.",
+        "medial": "Дунд орвол баруун тийш цухуйсан эвэрт сэрээ болно.",
+        "final": "Адгийн байрлалд үгийн эцэст гадаад үгэнд л орно."
+      },
+      "examples": {
+        "initial": { "cyrillic": "чулуу", "traditional": "ᠴᠢᠯᠠᠭᠤ", "meaning": "чулуу" },
+        "medial": { "cyrillic": "бичиг", "traditional": "ᠪᠢᠴᠢᠭ", "meaning": "бичиг" },
+        "final": { "cyrillic": "багш", "traditional": "ᠪᠠᠭᠰᠢ", "meaning": "жишээ" }
+      },
+      "syllables": { "а": "ᠴᠠ", "э": "ᠴᠡ", "и": "ᠴᠢ", "о": "ᠴᠣ", "у": "ᠴᠤ", "ө": "ᠴᠥ", "ү": "ᠴᠦ" }
+    },
+    {
+      "id": "j",
+      "cyrillic": "Ж",
+      "traditional": "ᠵ",
+      "codepoint": "U+1835",
+      "name": "Жа үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠵ", "initial": "ᠵ‍", "medial": "‍ᠵ‍", "final": "‍ᠵ" },
+      "strokes": {
+        "initial": ["шилбэ"],
+        "medial": ["шилбэ"],
+        "final": ["шилбэ", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд урт босоо-ташуу «шилбэ»-ээр эхлэнэ (титэмгүй шилбэ).",
+        "medial": "Дунд эгшгийн өмнө урт шилбээр «Ч»-ээс ялгарна.",
+        "final": "Төгсгөлд гадаад үгэнд л таарна."
+      },
+      "examples": {
+        "initial": { "cyrillic": "жил", "traditional": "ᠵᠢᠯ", "meaning": "жил" },
+        "medial": { "cyrillic": "ажил", "traditional": "ᠠᠵᠢᠯ", "meaning": "ажил" },
+        "final": { "cyrillic": "ээж", "traditional": "ᠡᠵᠢ", "meaning": "ээж" }
+      },
+      "syllables": { "а": "ᠵᠠ", "э": "ᠵᠡ", "и": "ᠵᠢ", "о": "ᠵᠣ", "у": "ᠵᠤ", "ө": "ᠵᠥ", "ү": "ᠵᠦ" }
+    },
+    {
+      "id": "y",
+      "cyrillic": "Я / Й",
+      "traditional": "ᠶ",
+      "codepoint": "U+1836",
+      "name": "Я үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠶ", "initial": "ᠶ‍", "medial": "‍ᠶ‍", "final": "‍ᠶ" },
+      "strokes": {
+        "initial": ["шилбэ", "эвэр"],
+        "medial": ["шилбэ"],
+        "final": ["шилбэ", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд доош эргэсэн хошуутай ташуу «шилбэ»-ээр бичигдэнэ.",
+        "medial": "Дунд урт «шилбэ» мэт боловч өргөлт өнцгөөр ялгарна.",
+        "final": "Адгийн байрлалд эгшгийн хойно хос эгшигт орно."
+      },
+      "examples": {
+        "initial": { "cyrillic": "явах", "traditional": "ᠶᠠᠪᠤᠬᠤ", "meaning": "явах" },
+        "medial": { "cyrillic": "соёл", "traditional": "ᠰᠣᠶᠣᠯ", "meaning": "соёл" },
+        "final": { "cyrillic": "сайн", "traditional": "ᠰᠠᠶᠢᠨ", "meaning": "сайн" }
+      },
+      "syllables": { "а": "ᠶᠠ", "э": "ᠶᠡ", "и": "ᠶᠢ", "о": "ᠶᠣ", "у": "ᠶᠤ", "ө": "ᠶᠥ", "ү": "ᠶᠦ" }
+    },
+    {
+      "id": "r",
+      "cyrillic": "Р",
+      "traditional": "ᠷ",
+      "codepoint": "U+1837",
+      "name": "Ра үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠷ", "initial": "ᠷ‍", "medial": "‍ᠷ‍", "final": "‍ᠷ" },
+      "strokes": {
+        "initial": ["шилбэ", "шүд"],
+        "medial": ["шилбэ", "шүд"],
+        "final": ["шилбэ", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Уугуул монгол үгийн эхэнд ордоггүй, гадаад үгэнд л тохиолдоно.",
+        "medial": "Дунд орвол нарийн эрүү мэт шилбэ-шүд хосолсон зураас.",
+        "final": "Адгийн байрлалд нарийхан давхар өргөлттэй сүүлээр төгсөнө."
+      },
+      "examples": {
+        "initial": { "cyrillic": "радио", "traditional": "ᠷᠠᠳᠢᠣ", "meaning": "радио" },
+        "medial": { "cyrillic": "бороо", "traditional": "ᠪᠣᠷᠣᠭ᠎ᠠ", "meaning": "бороо" },
+        "final": { "cyrillic": "гэр", "traditional": "ᠭᠡᠷ", "meaning": "гэр" }
+      },
+      "syllables": { "а": "ᠷᠠ", "э": "ᠷᠡ", "и": "ᠷᠢ", "о": "ᠷᠣ", "у": "ᠷᠤ", "ө": "ᠷᠥ", "ү": "ᠷᠦ" }
+    },
+    {
+      "id": "w",
+      "cyrillic": "В",
+      "traditional": "ᠸ",
+      "codepoint": "U+1838",
+      "name": "Ва үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠸ", "initial": "ᠸ‍", "medial": "‍ᠸ‍", "final": "‍ᠸ" },
+      "strokes": {
+        "initial": ["эвэр", "гэдэс"],
+        "medial": ["гэдэс"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Эхэнд гогцоотой дөрвөлжин мэт толгойгоор бичигдэнэ.",
+        "medial": "Дунд жижиг гогцоот гэдсээр бичигдэнэ.",
+        "final": "Уламжлалт үгийн дотор ихэвчлэн «Б»-ээр орлуулж бичдэг."
+      },
+      "examples": {
+        "initial": { "cyrillic": "ваандан", "traditional": "ᠸᠠᠩᠳᠠᠨ", "meaning": "сандал" },
+        "medial": { "cyrillic": "тав", "traditional": "ᠲᠠᠪᠤ", "meaning": "тав (б→в)" },
+        "final": { "cyrillic": "аав", "traditional": "ᠠᠪᠤ", "meaning": "аав (б→в)" }
+      },
+      "syllables": { "а": "ᠸᠠ", "э": "ᠸᠡ", "и": "ᠸᠢ", "о": "ᠸᠣ", "у": "ᠸᠤ", "ө": "ᠸᠥ", "ү": "ᠸᠦ" }
+    },
+    {
+      "id": "f",
+      "cyrillic": "Ф",
+      "traditional": "ᠹ",
+      "codepoint": "U+1839",
+      "name": "Фа үсэг (Галиг)",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠹ", "initial": "ᠹ‍", "medial": "‍ᠹ‍", "final": "‍ᠹ" },
+      "strokes": {
+        "initial": ["гэдэс", "эвэр"],
+        "medial": ["гэдэс", "эвэр"],
+        "final": ["гэдэс", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Гадаад үгийг тэмдэглэхэд хэрэглэнэ.",
+        "medial": "Баруун талдаа гарсан гогцоот завжаар ялгарна.",
+        "final": "Эцсийн байрлалд гадаад нэр томьёонд орно."
+      },
+      "examples": {
+        "initial": { "cyrillic": "физик", "traditional": "ᠹᠢᠽᠢᠻ", "meaning": "физик" },
+        "medial": { "cyrillic": "телефон", "traditional": "ᠲᠧᠯᠧᠹᠣᠨ", "meaning": "утас" },
+        "final": { "cyrillic": "—", "traditional": "ᠹ", "meaning": "галиг үсэг" }
+      },
+      "syllables": { "а": "ᠹᠠ", "э": "ᠹᠡ", "и": "ᠹᠢ", "о": "ᠹᠣ", "у": "ᠹᠤ", "ө": "ᠹᠥ", "ү": "ᠹᠦ" }
+    },
+    {
+      "id": "k",
+      "cyrillic": "К",
+      "traditional": "ᠺ",
+      "codepoint": "U+183A",
+      "name": "Ка үсэг (Галиг)",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠺ", "initial": "ᠺ‍", "medial": "‍ᠺ‍", "final": "‍ᠺ" },
+      "strokes": {
+        "initial": ["нум", "шүд"],
+        "medial": ["нум", "шүд"],
+        "final": ["нум", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Харь хэлний «К» авиаг бичих галиг үсэг.",
+        "medial": "Эм үгийн «Х»-тэй төстэй боловч ялгах гогцоотой.",
+        "final": "Үгийн төгсгөлд гадаад үгэнд орно."
+      },
+      "examples": {
+        "initial": { "cyrillic": "кино", "traditional": "ᠺᠢᠨᠣ", "meaning": "кино" },
+        "medial": { "cyrillic": "кофе", "traditional": "ᠺᠣᠹᠧ", "meaning": "кофе" },
+        "final": { "cyrillic": "банк", "traditional": "ᠪᠠᠩᠺ", "meaning": "банк" }
+      },
+      "syllables": { "а": "ᠺᠠ", "э": "ᠺᠡ", "и": "ᠺᠢ", "о": "ᠺᠣ", "у": "ᠺᠤ", "ө": "ᠺᠥ", "ү": "ᠺᠦ" }
+    },
+    {
+      "id": "ts",
+      "cyrillic": "Ц",
+      "traditional": "ᠼ",
+      "codepoint": "U+183C",
+      "name": "Ца үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠼ", "initial": "ᠼ‍", "medial": "‍ᠼ‍", "final": "‍ᠼ" },
+      "strokes": {
+        "initial": ["эвэр", "завж"],
+        "medial": ["эвэр", "завж"],
+        "final": ["эвэр", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Дорно дахины болон галиг үгэнд «Ц» авиаг тэмдэглэнэ (уугуул монгол үгэнд «ᠴ» ч-ээр бичнэ).",
+        "medial": "Дунд орвол гогцоот эрүүтэй хэлбэртэй.",
+        "final": "Төгсгөлд тусгай нэр томьёонд орно."
+      },
+      "examples": {
+        "initial": { "cyrillic": "цаг", "traditional": "ᠴᠠᠭ", "meaning": "цаг (уугуул ч-ээр)" },
+        "medial": { "cyrillic": "концерт", "traditional": "ᠺᠣᠨᠼᠧᠷᠲ", "meaning": "тоглолт" },
+        "final": { "cyrillic": "—", "traditional": "ᠼ", "meaning": "галиг үсэг" }
+      },
+      "syllables": { "а": "ᠼᠠ", "э": "ᠼᠡ", "и": "ᠼᠢ", "о": "ᠼᠣ", "у": "ᠼᠤ", "ө": "ᠼᠥ", "ү": "ᠼᠦ" }
+    },
+    {
+      "id": "z",
+      "cyrillic": "З",
+      "traditional": "ᠽ",
+      "codepoint": "U+183D",
+      "name": "За үсэг",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠽ", "initial": "ᠽ‍", "medial": "‍ᠽ‍", "final": "‍ᠽ" },
+      "strokes": {
+        "initial": ["шилбэ", "эвэр"],
+        "medial": ["шилбэ", "эвэр"],
+        "final": ["шилбэ", "сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Харь үгийн «З» авиаг бичих галиг үсэг (уугуул монгол үгэнд «ᠵ» ж-ээр бичнэ).",
+        "medial": "Дунд эргэсэн хошуутай.",
+        "final": "Төгсгөлд зөвхөн галиг үгэнд орно."
+      },
+      "examples": {
+        "initial": { "cyrillic": "зам", "traditional": "ᠵᠠᠮ", "meaning": "зам (уугуул ж-ээр)" },
+        "medial": { "cyrillic": "физик", "traditional": "ᠹᠢᠽᠢᠻ", "meaning": "физик" },
+        "final": { "cyrillic": "—", "traditional": "ᠽ", "meaning": "галиг үсэг" }
+      },
+      "syllables": { "а": "ᠽᠠ", "э": "ᠽᠡ", "и": "ᠽᠢ", "о": "ᠽᠣ", "у": "ᠽᠤ", "ө": "ᠽᠥ", "ү": "ᠽᠦ" }
+    },
+    {
+      "id": "h",
+      "cyrillic": "Х (Зөөлөн)",
+      "traditional": "ᠾ",
+      "codepoint": "U+183E",
+      "name": "Хаа үсэг (Галиг)",
+      "category": "consonant",
+      "harmony": "эр/эм",
+      "forms": { "isolated": "ᠾ", "initial": "ᠾ‍", "medial": "‍ᠾ‍", "final": "‍ᠾ" },
+      "strokes": {
+        "initial": ["гэдэс", "эвэр"],
+        "medial": ["гэдэс"],
+        "final": ["сүүл"]
+      },
+      "strokeNotes": {
+        "initial": "Төвөд, санскрит, харь хэлний амьсгалын зөөлөн «Х» авиаг тэмдэглэнэ.",
+        "medial": "Дунд дугуй гогцоо маягаар холбогдоно.",
+        "final": "Уугуул монгол үгэнд ховор."
+      },
+      "examples": {
+        "initial": { "cyrillic": "хатан (хүндэтгэл)", "traditional": "ᠾᠠ", "meaning": "галиг х" },
+        "medial": { "cyrillic": "брахма", "traditional": "ᠪᠷᠠᠾᠮᠠ", "meaning": "галиг үг" },
+        "final": { "cyrillic": "—", "traditional": "ᠾ", "meaning": "галиг үсэг" }
+      },
+      "syllables": { "а": "ᠾᠠ", "э": "ᠾᠡ", "и": "ᠾᠢ", "о": "ᠾᠣ", "у": "ᠾᠤ", "ө": "ᠾᠥ", "ү": "ᠾᠦ" }
+    }
+  ]
+}
