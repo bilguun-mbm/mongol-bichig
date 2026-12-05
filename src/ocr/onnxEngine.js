@@ -59,6 +59,8 @@ const FEATURE_H = 32;
 
 let cachedLexiconBank = null;
 let ortModuleCache = null;
+let cachedDefaultOnnxModel = null;
+let inFlightDefaultOnnxPromise = null;
 
 async function getOrt() {
   if (ortModuleCache) return ortModuleCache;
@@ -96,28 +98,50 @@ export async function loadOnnxModelFromFile(file, customCharset = null) {
 }
 
 /**
- * Үндсэн зам дээр (./models/mongol_crnn.onnx) бэлэн загвар байвал автоматаар ачаалах
+ * Үндсэн зам дээр (./models/mongol_crnn.onnx) бэлэн загвар байвал автоматаар ачаалж санах ойд хадгална.
+ * Хэзээ ч амжилтгүй үр дүнг (null) кэшлэхгүй тул дахин оролдоход шууд ачаалагдана.
  */
-export async function tryLoadDefaultOnnxModel(url = './models/mongol_crnn.onnx') {
-  try {
-    const head = await fetch(url, { method: 'HEAD' });
-    if (!head.ok) return null;
-    const ort = await getOrt();
-    const session = await ort.InferenceSession.create(url, {
-      executionProviders: ['wasm'],
-    });
-    const csRes = await fetch('./models/charset.json');
-    const charset = csRes.ok ? await csRes.json() : null;
-    return {
-      session,
-      modelName: 'mongol_crnn.onnx',
-      inputName: session.inputNames[0],
-      outputName: session.outputNames[0],
-      charset,
-    };
-  } catch {
-    return null;
+export async function tryLoadDefaultOnnxModel(
+  url = './models/mongol_crnn.onnx',
+  { forceRetry = false } = {}
+) {
+  if (cachedDefaultOnnxModel && !forceRetry) {
+    return cachedDefaultOnnxModel;
   }
+  if (inFlightDefaultOnnxPromise && !forceRetry) {
+    return inFlightDefaultOnnxPromise;
+  }
+
+  const loadPromise = (async () => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.byteLength < 1024) return null;
+
+      const ort = await getOrt();
+      const session = await ort.InferenceSession.create(buf, {
+        executionProviders: ['wasm'],
+      });
+      const csRes = await fetch('./models/charset.json');
+      const charset = csRes.ok ? await csRes.json() : null;
+      const loaded = {
+        session,
+        modelName: 'mongol_crnn.onnx',
+        inputName: session.inputNames[0],
+        outputName: session.outputNames[0],
+        charset,
+      };
+      cachedDefaultOnnxModel = loaded;
+      return loaded;
+    } catch {
+      inFlightDefaultOnnxPromise = null;
+      return null;
+    }
+  })();
+
+  inFlightDefaultOnnxPromise = loadPromise;
+  return loadPromise;
 }
 
 /**
@@ -647,7 +671,7 @@ function buildLexiconBank() {
     `ᠪᠢᠴᠢᠭ${NNBSP}ᠦᠨ`,
     `ᠦᠨᠳᠦᠰᠦᠨ${NNBSP}ᠦ`,
     `ᠡᠷᠳᠡᠮ${NNBSP}ᠦᠨ`,
-    '\u1824\u1828', // -ун (харьяалахын тийн ялгал — зун-тай андуурахаас хамгаална)
+    '\u1824\u1828', // -ун (харьяалахын тийн ялгал — зун/бан-тай андуурахаас хамгаална)
     '\u1826\u1828', // -үн
     '\u1836\u1822\u1828', // -йин
     '\u1824', // -у
@@ -656,14 +680,8 @@ function buildLexiconBank() {
     '\u1833\u1826', // -дү
     '\u1832\u1824', // -ту
     '\u1832\u1826', // -тү
-    '\u1820\u1834\u1820', // -ача
-    '\u1821\u1834\u1821', // -эчэ
-    '\u182A\u1820\u1837', // -бар
-    '\u182A\u1821\u1837', // -бэр
     '\u1832\u1820\u1822', // -тай
     '\u1832\u1821\u1822', // -тэй
-    '\u182A\u1820\u1828', // -бан
-    '\u182A\u1821\u1828', // -бэн
     '\u1828\u1822', // -ни
   ];
   for (const w of commonInflected) vocabSet.add(w);
@@ -682,29 +700,16 @@ function buildLexiconBank() {
   return bank;
 }
 
-function reconstructFromStrokes(struct) {
-  let out = '';
-  const nTeeth = Math.min(6, Math.max(0, struct.teethCount));
-  const nLoops = Math.min(4, Math.max(0, struct.loopCount));
-  const nShilbe = Math.min(4, Math.max(0, struct.shilbeCount));
-
-  if (nTeeth > 0) out += '\u1820';
-  for (let i = 0; i < Math.min(nLoops, 2); i++) out += '\u1823';
-  if (struct.dotCount >= 1) out += '\u1828';
-  for (let i = 0; i < nShilbe; i++) out += '\u182F';
-  for (let i = 1; i < nTeeth; i++) out += '\u1821';
-  if (struct.hasOrkhits) out += `${MVS}\u1820`;
-  return out || '\u1820';
-}
-
 export function runFallbackColumnRecognizer(verticalBinary, width, columns) {
   const bank = buildLexiconBank();
   const matchedWords = [];
   const columnTexts = [];
+  const columnDetails = [];
   let confSum = 0;
 
   for (const col of columns) {
     const colWords = [];
+    let colConfSum = 0;
     for (const wBox of col.words) {
       if (wBox.w <= 6 && wBox.h <= 7) continue;
       const struct = extractWordStrokeStructure(verticalBinary, width, wBox);
@@ -738,8 +743,10 @@ export function runFallbackColumnRecognizer(verticalBinary, width, columns) {
         }
       }
 
-      const trad = best && bestScore > 0.14 ? best.word : reconstructFromStrokes(struct);
-      const conf = best ? Math.max(0.25, Math.min(1, bestScore + 0.16)) : 0.38;
+      // Хиймэл "аоонллэээээ" үүсгэхгүй — зөвхөн толийн бодит тааралттай үгийг авна
+      if (!best || bestScore <= 0.08) continue;
+      const trad = best.word;
+      const conf = Math.max(0.25, Math.min(1, bestScore + 0.16));
       colWords.push(trad);
       matchedWords.push({
         traditional: trad,
@@ -761,8 +768,17 @@ export function runFallbackColumnRecognizer(verticalBinary, width, columns) {
         confidence: Math.round(conf * 100),
       });
       confSum += conf;
+      colConfSum += conf;
     }
-    columnTexts.push(colWords.join(' '));
+    const lineText = colWords.join(' ');
+    columnTexts.push(lineText);
+    columnDetails.push({
+      columnIndex: col.columnIndex,
+      text: lineText,
+      confidence: colWords.length > 0 ? Math.round((colConfSum / colWords.length) * 100) : 0,
+      passUsed: 'fallback',
+      strokeProfile: 'normal',
+    });
   }
 
   return {
@@ -771,5 +787,6 @@ export function runFallbackColumnRecognizer(verticalBinary, width, columns) {
     confidence: matchedWords.length > 0 ? Math.round((confSum / matchedWords.length) * 100) : 0,
     matchedWords,
     columnTexts,
+    columnDetails,
   };
 }

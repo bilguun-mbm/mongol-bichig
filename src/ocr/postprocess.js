@@ -248,13 +248,36 @@ export function fixMisreadCaseSuffixes(tradText, wordStrokes = []) {
     const prevClean = prevWord.replace(/[\u1802-\u1805.,?!:;]/g, '').split(NNBSP)[0];
 
     if (hasSpaceBefore && prevClean.length >= 2 && !/[\u1802-\u1805.,?!:;]$/.test(prevWord)) {
-      // 1. "ᠵᠤᠨ" (зун) нь үнэндээ харьяалахын тийн ялгал ( ᠤᠨ/ ᠦᠨ) мөн эсэх
+      const prevAlreadyHasCase =
+        prevWord.includes(NNBSP) &&
+        /\u202F(?:ᠤᠨ|ᠦᠨ|ᠶᠢᠨ|ᠢᠨ|ᠤ|ᠦ|ᠢ|ᠶᠢ|ᠳᠤ|ᠳᠦ|ᠲᠤ|ᠲᠦ|ᠠᠴᠠ|ᠡᠴᠡ|ᠪᠠᠷ|ᠪᠡᠷ|ᠢᠶᠠᠷ|ᠢᠶᠡᠷ|ᠲᠠᠢ|ᠲᠡᠢ)$/.test(
+          prevWord
+        );
+
+      // Дараагийн токен нь бодит Монгол үг мөн эсэх (жишээ: "Хонгороо элс" -> "Хонгорын элс")
+      let nextRealWord = '';
+      for (let j = i + 1; j < tokens.length; j++) {
+        if (tokens[j] && !/^[ \t\r\n]+$/.test(tokens[j])) {
+          nextRealWord = tokens[j].replace(/[\u1802-\u1805.,?!:;]/g, '');
+          break;
+        }
+      }
+
+      // 1. "ᠵᠤᠨ" (зун) эсвэл 2 нэр үгийн хоорондох "ᠪᠠᠨ/ᠪᠡᠨ/ᠠᠠ" нь үнэндээ харьяалахын тийн ялгал ( ᠤᠨ/ ᠦᠨ) мөн эсэх
       const isZunMisread =
         (cleanTok === 'ᠵᠤᠨ' || cleanTok === 'ᠵᠣᠨ' || cleanTok === 'ᠵᠦᠨ') &&
         ((stroke && stroke.hasInitialShilbe === false) ||
           (!SEASON_ZUN_MODIFIERS.has(prevClean) && !leadP));
 
-      if (isZunMisread) {
+      const isGenitiveMisreadAsReflexive =
+        !prevAlreadyHasCase &&
+        !leadP &&
+        !trailP &&
+        nextRealWord.length >= 2 &&
+        (cleanTok === 'ᠪᠠᠨ' || cleanTok === 'ᠪᠡᠨ' || cleanTok === 'ᠠᠠ' || cleanTok === 'ᠣᠣ') &&
+        (!stroke || stroke.teethCount <= 1);
+
+      if ((isZunMisread || isGenitiveMisreadAsReflexive) && !prevAlreadyHasCase) {
         const harmony = detectTraditionalHarmony(prevClean);
         const fixedSuffix = harmony === 'эм' ? 'ᠦᠨ' : 'ᠤᠨ';
         out.pop(); // зайг авч хаяна
@@ -262,8 +285,19 @@ export function fixMisreadCaseSuffixes(tradText, wordStrokes = []) {
         continue;
       }
 
-      // 2. Салангид танигдсан тийн ялгалуудыг NNBSP-ээр наах ("ᠣᠨ" -> " ᠤᠨ")
+      // 2. Салангид танигдсан тийн ялгалуудыг NNBSP-ээр наах — гэхдээ өмнө нь тийн ялгалтай үг дээр давхарлахгүй (газараасаар-аас хамгаална)
       if (STANDALONE_DETACHED_SUFFIXES.has(cleanTok) && !leadP) {
+        const isReflexiveOrParticle =
+          cleanTok === 'ᠪᠠᠨ' ||
+          cleanTok === 'ᠪᠡᠨ' ||
+          cleanTok === 'ᠢᠶᠠᠨ' ||
+          cleanTok === 'ᠢᠶᠡᠨ' ||
+          cleanTok === 'ᠨᠢ';
+        if (prevAlreadyHasCase && !isReflexiveOrParticle) {
+          // Давхар тийн ялгал (ж: газар ача + бар -> газараасаар) залгахаас сэргийлж зай болон давхар нөхцөлийг алгасна
+          out.pop();
+          continue;
+        }
         let fixedSuffix = cleanTok;
         if (cleanTok === 'ᠣᠨ') fixedSuffix = 'ᠤᠨ';
         else if (cleanTok === 'ᠥᠨ') fixedSuffix = 'ᠦᠨ';

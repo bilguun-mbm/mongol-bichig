@@ -16,6 +16,7 @@ import {
   postprocessMongolianText,
 } from '../src/ocr/postprocess.js';
 import { decodeCtcLogits, extractWordStrokeStructure } from '../src/ocr/onnxEngine.js';
+import { verifyAndDeGaligOcr } from '../src/ocr/ocrVerifier.js';
 import { formatMongolForDisplay } from '../src/utils/fontClass.js';
 import { numberToMongolianWords } from '../src/engine/numbers.js';
 import { applyAllProofreadFixes, proofreadTranslation } from '../src/engine/aiProofreader.js';
@@ -333,6 +334,17 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('бутарсан'), `Expected бутарсан in "${mandakhCheck.cyrillicText}"`);
   assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('нэрлэх'), `Expected нэрлэх in "${mandakhCheck.cyrillicText}"`);
   assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('ажээ'), `Expected ажээ in "${mandakhCheck.cyrillicText}"`);
+
+  // Давхар тийн ялгал (газараасаар), харьяалах/ерөнхийлөн хамаатуулах андуурал (Хонгороо/уул аа) болон хиймэл аоолэээээ цэвэрлэгээ
+  assert.equal(fixMisreadCaseSuffixes(`ᠭᠠᠵᠠᠷ${NNBSP}ᠠᠴᠠ ᠪᠠᠷ`), `ᠭᠠᠵᠠᠷ${NNBSP}ᠠᠴᠠ`);
+  const guardCheck = verifyAndDeGaligOcr({
+    cyrillicText: 'Хонгороо элс уул аа газараасаар аоолэээээ аоонллэээээ байгаль',
+  });
+  assert.ok(guardCheck.verifiedCyrillic.includes('Хонгорын элс'), `Expected Хонгорын элс in "${guardCheck.verifiedCyrillic}"`);
+  assert.ok(guardCheck.verifiedCyrillic.includes('уулын'), `Expected уулын in "${guardCheck.verifiedCyrillic}"`);
+  assert.ok(guardCheck.verifiedCyrillic.includes('газраар'), `Expected газраар in "${guardCheck.verifiedCyrillic}"`);
+  assert.ok(!guardCheck.verifiedCyrillic.includes('аоолэээээ'), `Synthetic word leaked: "${guardCheck.verifiedCyrillic}"`);
+  assert.ok(!guardCheck.verifiedCyrillic.includes('аоонллэээээ'), `Synthetic word leaked: "${guardCheck.verifiedCyrillic}"`);
 
   // Шүд (богино) ба Шилбэ (урт) урт хэмжилтийн тест
   const w = 16;

@@ -154,6 +154,9 @@ const DEGALIG_EXACT_MAP = new Map([
   ['байсанаа', 'байснаа'],
   ['байсаныг', 'байсныг'],
   ['газараар', 'газраар'],
+  ['газараас', 'газраас'],
+  ['газараасаар', 'газраар'],
+  ['нурууын', 'нурууны'],
   ['газарыг', 'газрыг'],
   ['хаанын', 'хааны'],
   ['арад', 'ард'],
@@ -237,8 +240,28 @@ function findClosestCyrillicWord(word) {
   return best;
 }
 
+function isImpossibleSyntheticWord(word) {
+  const lower = String(word || '').toLowerCase().replace(/[^а-яөүё]/g, '');
+  if (!lower || isValidMongolianCyrillicWord(lower)) return false;
+  // 4+ ижил үсэг дараалсан (ж: эээээ) эсвэл 3+ өөр/давтагдсан эгшиг дараалсан хиймэл үг (ж: аоолэээээ, аоонллэээээ)
+  if (/(.)\1{3,}/.test(lower)) return true;
+  if (/[аэоөуү]{3,}/.test(lower) && !/(ааа|эээ|ооо|өөө|ууу|үүү)/.test(lower)) return true;
+  if (/^аоо[нл]?/.test(lower)) return true;
+  return false;
+}
+
 function applyDeGaligWordRules(word) {
-  const lower = word.toLowerCase().replace(/([аэоөуүи])\1{2,}/g, '$1$1');
+  if (isImpossibleSyntheticWord(word)) {
+    return '';
+  }
+
+  let lower = word
+    .toLowerCase()
+    .replace(/([аэоөуүи])\1{2,}/g, '$1$1')
+    .replace(/([а-яөү]+)аасаар$/i, '$1аар')
+    .replace(/([а-яөү]+)ээсээр$/i, '$1ээр')
+    .replace(/([а-яөү]+)оосоор$/i, '$1оор')
+    .replace(/([а-яөү]+)өөсөөр$/i, '$1өөр');
   if (DEGALIG_EXACT_MAP.has(lower)) {
     return DEGALIG_EXACT_MAP.get(lower);
   }
@@ -288,14 +311,18 @@ export function verifyAndDeGaligOcr({
   const fixes = [];
   let text = convertDigitsToArabic(String(cyrillicText || ''));
 
-  // Хос үгийн өгүүлбэрийн галиг/андуурал засал (ж: "заан буурал" -> "Загал буурал", "уул ви" -> "уулын")
+  // Хос үгийн өгүүлбэрийн галиг/андуурал засал (JS \b нь кириллд ажилладаггүй тул зай/төгсгөлөөр зааглана)
+  const B = '(^|[\\s.,?!:;«»"()\\-])';
+  const E = '(?=[\\s.,?!:;«»"()\\-]|$)';
   const phraseRules = [
-    [/\bзаан\s+буурал\b/gi, 'Загал буурал'],
-    [/\bуул\s+ви\b/gi, 'уулын'],
-    [/\bонь\s+гаргаж\s+ширбэхэд\b/gi, 'онь гаргаж харвахад'],
-    [/\bбонда\s+уул/gi, 'Богд уул'],
-    [/\bэрбэн\s+найм(ан)?\b/gi, 'арван найман'],
-    [/\bгалын\s+эзэн,\s*голомт\S*\s+эжэ\b/gi, 'галын эзэн, голомтын эзэн'],
+    [new RegExp(`${B}заан\\s+буурал${E}`, 'gi'), '$1Загал буурал'],
+    [new RegExp(`${B}хонгороо\\s+(?:элс|өвс)${E}`, 'gi'), '$1Хонгорын элс'],
+    [new RegExp(`${B}аймгаа\\s+гурвансайхан${E}`, 'gi'), '$1аймгийн гурвансайхан'],
+    [new RegExp(`${B}уул\\s+(?:ви|аа)${E}`, 'gi'), '$1уулын'],
+    [new RegExp(`${B}онь\\s+гаргаж\\s+ширбэхэд${E}`, 'gi'), '$1онь гаргаж харвахад'],
+    [new RegExp(`${B}бонда\\s+уул`, 'gi'), '$1Богд уул'],
+    [new RegExp(`${B}эрбэн\\s+найм(?:ан)?${E}`, 'gi'), '$1арван найман'],
+    [new RegExp(`${B}галын\\s+эзэн,\\s*голомт\\S*\\s+эжэ${E}`, 'gi'), '$1галын эзэн, голомтын эзэн'],
   ];
 
   for (const [re, rep] of phraseRules) {

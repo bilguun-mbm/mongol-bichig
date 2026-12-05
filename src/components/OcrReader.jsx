@@ -47,14 +47,29 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
   const [showRotatedStrips, setShowRotatedStrips] = useState(true);
 
   const [onnxModel, setOnnxModel] = useState(null);
+  const [onnxLoading, setOnnxLoading] = useState(true);
   const [modelStatusMsg, setModelStatusMsg] = useState('');
   const [aiRefinedCyr, setAiRefinedCyr] = useState('');
   const [aiRefining, setAiRefining] = useState(false);
   const [aiCleanStatus, setAiCleanStatus] = useState('');
 
+  async function loadDefaultOnnx(forceRetry = false) {
+    setOnnxLoading(true);
+    try {
+      const m = await tryLoadDefaultOnnxModel('./models/mongol_crnn.onnx', { forceRetry });
+      if (m) {
+        setOnnxModel(m);
+        setModelStatusMsg('');
+      }
+      return m;
+    } finally {
+      setOnnxLoading(false);
+    }
+  }
+
   useEffect(() => {
     let mounted = true;
-    const p = tryLoadDefaultOnnxModel().then((m) => {
+    const p = loadDefaultOnnx(false).then((m) => {
       if (mounted && m) setOnnxModel(m);
       return m;
     });
@@ -77,6 +92,9 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
       let activeModel = customModel;
       if (!activeModel && onnxLoadPromiseRef.current) {
         activeModel = await onnxLoadPromiseRef.current;
+      }
+      if (!activeModel) {
+        activeModel = await loadDefaultOnnx(false);
       }
 
       const img = new Image();
@@ -320,7 +338,9 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
               <strong className="text-[var(--ink-primary)]">
                 {onnxModel
                   ? `ONNX Runtime (WASM): ${onnxModel.modelName}`
-                  : 'Дотоод бүтцийн хөдөлгүүр (CRNN .onnx загвар холбоход бэлэн)'}
+                  : onnxLoading
+                    ? 'ONNX CRNN загвар ачаалж байна...'
+                    : 'Дотоод бүтцийн хөдөлгүүр (CRNN загвар ачаалагдаагүй)'}
               </strong>
             </span>
             {modelStatusMsg && (
@@ -329,6 +349,24 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
           </div>
 
           <div className="flex items-center gap-2">
+            {!onnxModel && !onnxLoading && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const loaded = await loadDefaultOnnx(true);
+                  if (loaded) {
+                    setModelStatusMsg('ONNX CRNN загвар амжилттай ачаалагдлаа');
+                    if (previewUrl) processImageSrc(previewUrl, loaded);
+                  } else {
+                    setModelStatusMsg('Сервер эсвэл сүлжээний холболтоо шалгана уу');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent-gold)] text-white font-semibold hover:opacity-90 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                CRNN дахин ачаалах
+              </button>
+            )}
             <input
               ref={onnxInputRef}
               type="file"
@@ -359,6 +397,14 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
             )}
           </div>
         </div>
+        {!onnxModel && !onnxLoading && (
+          <div className="p-2.5 border border-[var(--accent-gold)]/55 bg-[var(--accent-gold)]/10 text-xs text-[var(--ink-primary)] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+            <span>
+              Мэдрэлийн CRNN загвар (mongol_crnn.onnx) ачаалагдаагүй тул энгийн горимоор ажиллаж байна. Бүрэн нарийвчлалтай уншихын тулд дээрх «CRNN дахин ачаалах» товчийг дарна уу.
+            </span>
+          </div>
+        )}
       </ElasticWaterSurface>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
