@@ -417,7 +417,22 @@ export function extractWordStrokeStructure(binary, imgW, box) {
     }
   }
 
-  // Зүүн талын шүд ба шилбэ
+  // Нурууны босоо зузаан (spineThickness) — шүд болон шилбэний уртыг харьцуулах жишиг
+  const runWidths = [];
+  for (let ry = 0; ry < h; ry++) {
+    const row = ry * w;
+    if (!crop[row + spineX]) continue;
+    let l = spineX;
+    let r = spineX;
+    while (l > 0 && crop[row + l - 1]) l--;
+    while (r < w - 1 && crop[row + r + 1]) r++;
+    runWidths.push(r - l + 1);
+  }
+  runWidths.sort((a, b) => a - b);
+  const spineThickness =
+    runWidths.length > 0 ? runWidths[Math.floor(runWidths.length * 0.45)] : 2;
+
+  // Зүүн талын шүд (богино) ба шилбэ (урт) — оргил бүрийн уртыг пикселээр хэмжинэ
   const leftReach = new Float32Array(h);
   for (let ry = 0; ry < h; ry++) {
     const row = ry * w;
@@ -440,8 +455,7 @@ export function extractWordStrokeStructure(binary, imgW, box) {
       3;
   }
 
-  let teethCount = 0;
-  let shilbeCount = 0;
+  const rawPeaks = [];
   const leftSideMax = Math.max(2, spineX);
   let lastPeakY = -4;
 
@@ -451,23 +465,76 @@ export function extractWordStrokeStructure(binary, imgW, box) {
         const absY = by + ry;
         const insideLoop = loops.some((lp) => Math.abs(lp.y - absY) < Math.max(4, h * 0.08));
         if (!insideLoop) {
-          if (smooth[ry] >= leftSideMax * 0.68 && ry > 2) shilbeCount++;
-          else teethCount++;
+          const actualLen = Math.max(
+            leftReach[Math.max(0, ry - 1)],
+            leftReach[ry],
+            leftReach[Math.min(h - 1, ry + 1)]
+          );
+          rawPeaks.push({
+            x: Math.max(bx, bx + spineX - Math.round(actualLen)),
+            y: absY,
+            relY: ry / Math.max(1, h),
+            ry,
+            lenPx: Number(actualLen.toFixed(1)),
+          });
           lastPeakY = ry;
         }
       }
     }
   }
 
+  const sortedLens = rawPeaks.map((p) => p.lenPx).sort((a, b) => a - b);
+  const baseShudLen = Math.max(
+    1.8,
+    spineThickness * 0.9,
+    sortedLens.length > 0 ? sortedLens[Math.floor(sortedLens.length * 0.35)] : 2.0
+  );
+  const shilbeThreshold = Math.max(
+    baseShudLen * 1.48,
+    leftSideMax * 0.62,
+    spineThickness * 2.15
+  );
+
+  const shudPeaks = [];
+  const shilbePeaks = [];
+  for (const pk of rawPeaks) {
+    if (pk.lenPx >= shilbeThreshold && pk.ry > 1) {
+      shilbePeaks.push(pk);
+    } else {
+      shudPeaks.push(pk);
+    }
+  }
+
+  const teethCount = shudPeaks.length;
+  const shilbeCount = shilbePeaks.length;
+  const avgShudLen =
+    shudPeaks.length > 0
+      ? Number((shudPeaks.reduce((s, p) => s + p.lenPx, 0) / shudPeaks.length).toFixed(1))
+      : 0;
+  const avgShilbeLen =
+    shilbePeaks.length > 0
+      ? Number((shilbePeaks.reduce((s, p) => s + p.lenPx, 0) / shilbePeaks.length).toFixed(1))
+      : 0;
+  const shilbeToShudRatio =
+    avgShudLen > 0 && avgShilbeLen > 0 ? Number((avgShilbeLen / avgShudLen).toFixed(2)) : 0;
+  const hasInitialShilbe = shilbePeaks.some((p) => p.relY <= 0.34);
+
   return {
     box,
     spineX: bx + spineX,
+    spineThickness,
     loops,
     loopCount: loops.length,
     dots,
     dotCount: dots.length,
     teethCount,
     shilbeCount,
+    shudPeaks,
+    shilbePeaks,
+    avgShudLen,
+    avgShilbeLen,
+    shilbeToShudRatio,
+    hasInitialShilbe,
     hasOrkhits,
     feat: extractFeatureVector(binary, imgW, box),
   };
@@ -542,6 +609,24 @@ function buildLexiconBank() {
     `ᠪᠢᠴᠢᠭ${NNBSP}ᠦᠨ`,
     `ᠦᠨᠳᠦᠰᠦᠨ${NNBSP}ᠦ`,
     `ᠡᠷᠳᠡᠮ${NNBSP}ᠦᠨ`,
+    '\u1824\u1828', // -ун (харьяалахын тийн ялгал — зун-тай андуурахаас хамгаална)
+    '\u1826\u1828', // -үн
+    '\u1836\u1822\u1828', // -йин
+    '\u1824', // -у
+    '\u1826', // -ү
+    '\u1833\u1824', // -ду
+    '\u1833\u1826', // -дү
+    '\u1832\u1824', // -ту
+    '\u1832\u1826', // -тү
+    '\u1820\u1834\u1820', // -ача
+    '\u1821\u1834\u1821', // -эчэ
+    '\u182A\u1820\u1837', // -бар
+    '\u182A\u1821\u1837', // -бэр
+    '\u1832\u1820\u1822', // -тай
+    '\u1832\u1821\u1822', // -тэй
+    '\u182A\u1820\u1828', // -бан
+    '\u182A\u1821\u1828', // -бэн
+    '\u1828\u1822', // -ни
   ];
   for (const w of commonInflected) vocabSet.add(w);
 
@@ -597,8 +682,18 @@ export function runFallbackColumnRecognizer(verticalBinary, width, columns) {
 
         const loopPenalty = Math.abs(struct.loopCount - tpl.spec.loops) * 0.08;
         const teethPenalty = Math.abs(struct.teethCount - tpl.spec.teeth) * 0.035;
+        const shilbePenalty = Math.abs(struct.shilbeCount - tpl.spec.shilbe) * 0.06;
         const dotPenalty = Math.abs(struct.dotCount - tpl.spec.dots) * 0.04;
-        const combined = dot - aspectDiff * 0.18 - loopPenalty - teethPenalty - dotPenalty;
+        const tplStartsShilbe = /^[\u1835\u1836\u1834\u182F\u1822]/.test(tpl.word);
+        const initShilbePenalty = tplStartsShilbe !== struct.hasInitialShilbe ? 0.09 : 0;
+        const combined =
+          dot -
+          aspectDiff * 0.18 -
+          loopPenalty -
+          teethPenalty -
+          shilbePenalty -
+          dotPenalty -
+          initShilbePenalty;
         if (combined > bestScore) {
           bestScore = combined;
           best = tpl;
@@ -615,10 +710,16 @@ export function runFallbackColumnRecognizer(verticalBinary, width, columns) {
         spineX: struct.spineX,
         loops: struct.loops,
         dots: struct.dots,
+        shudPeaks: struct.shudPeaks,
+        shilbePeaks: struct.shilbePeaks,
         teethCount: struct.teethCount,
         loopCount: struct.loopCount,
         shilbeCount: struct.shilbeCount,
         dotCount: struct.dotCount,
+        avgShudLen: struct.avgShudLen,
+        avgShilbeLen: struct.avgShilbeLen,
+        shilbeToShudRatio: struct.shilbeToShudRatio,
+        hasInitialShilbe: struct.hasInitialShilbe,
         confidence: Math.round(conf * 100),
       });
       confSum += conf;

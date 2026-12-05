@@ -1,20 +1,28 @@
 import irregulars from '../data/irregulars.json' with { type: 'json' };
 import dictionary from '../data/dictionary.json' with { type: 'json' };
 import ocrLexicon from '../data/ocr_lexicon.json' with { type: 'json' };
+import reverseLexicon from '../data/reverse_lexicon.json' with { type: 'json' };
 import { NNBSP, translateText } from '../engine/morphology.js';
+import { detectTraditionalHarmony } from '../engine/harmony.js';
 import { normalizeTraditionalVisual } from '../engine/transliterate.js';
+import { computeTheoreticalStrokeSpec } from './onnxEngine.js';
 
 const canonicalByVisual = new Map();
 const canonicalExactSet = new Set();
 const canonicalRoots = [];
+const canonicalByLength = new Map();
 
 function registerCanonical(tradWord, harmony, meaning) {
   if (!tradWord || tradWord.includes(NNBSP)) return;
   canonicalExactSet.add(tradWord);
   const vk = normalizeTraditionalVisual(tradWord);
   if (!canonicalByVisual.has(vk)) {
-    canonicalByVisual.set(vk, { traditional: tradWord, harmony, meaning });
-    canonicalRoots.push({ traditional: tradWord, vk, harmony, meaning });
+    const entry = { traditional: tradWord, vk, harmony, meaning, spec: computeTheoreticalStrokeSpec(tradWord) };
+    canonicalByVisual.set(vk, entry);
+    canonicalRoots.push(entry);
+    const len = [...tradWord].length;
+    if (!canonicalByLength.has(len)) canonicalByLength.set(len, []);
+    canonicalByLength.get(len).push(entry);
   }
 }
 
@@ -58,6 +66,22 @@ const CONFUSABLE_PAIRS = [
   ['\u1824', '\u1823'],
   ['\u1825', '\u1826'], // ᠥ ↔ ᠦ
   ['\u1826', '\u1825'],
+  ['\u1820', '\u1822'], // шүд (а/э/н) ↔ шилбэ (и/л/ж/я)
+  ['\u1822', '\u1820'],
+  ['\u1821', '\u1822'],
+  ['\u1822', '\u1821'],
+  ['\u1828', '\u182F'], // н ↔ л
+  ['\u182F', '\u1828'],
+  ['\u182E', '\u1828'], // м ↔ н
+  ['\u1828', '\u182E'],
+  ['\u1822', '\u1835'], // и ↔ ж
+  ['\u1835', '\u1822'],
+  ['\u1822', '\u1836'], // и ↔ я/й
+  ['\u1836', '\u1822'],
+  ['\u1835', '\u1833'], // ж ↔ д
+  ['\u1833', '\u1835'],
+  ['\u1835', '\u1834'], // ж ↔ ч
+  ['\u1834', '\u1835'],
 ];
 
 const CONFUSABLE_MAP = new Map();
@@ -149,6 +173,94 @@ export function normalizeMongolianUnicode(text) {
 
 const DETACHED_LINE_HEAD_RE =
   /^\u202F?(?:ᠤᠨ|ᠦᠨ|ᠶᠢᠨ|ᠢᠨ|ᠤ|ᠦ|ᠢ|ᠶᠢ|ᠳᠤ|ᠳᠦ|ᠲᠤ|ᠲᠦ|ᠠᠴᠠ|ᠡᠴᠡ|ᠪᠠᠷ|ᠪᠡᠷ|ᠢᠶᠠᠷ|ᠢᠶᠡᠷ|ᠲᠠᠢ|ᠲᠡᠢ|ᠪᠠᠨ|ᠪᠡᠨ|ᠢᠶᠠᠨ|ᠢᠶᠡᠨ|ᠤᠳ|ᠦᠳ|ᠨᠢ|ᠮᠢᠨᠢ|ᠴᠢᠨᠢ|ᠴᠤ|ᠴᠦ|ᠤᠤ|ᠦᠦ|ᠪᠡ)(?=[\u1802\u1803\s]|$)/;
+
+const SEASON_ZUN_MODIFIERS = new Set([
+  '᠎ᠡᠨᠡ', 'ᠡᠨᠡ', // энэ зун
+  'ᠥᠩᠭᠡᠷᠡᠭᠰᠡᠨ', // өнгөрсөн зун
+  'ᠢᠷᠡᠬᠦ', // ирэх зун
+  'ᠰᠠᠶᠢᠬᠠᠨ', // сайхан зун
+  'ᠬᠠᠯᠠᠭᠤᠨ', // халуун зун
+  'ᠳᠤᠯᠠᠭᠠᠨ', // дулаан зун
+  'ᠤᠷᠲᠤ', // урт зун
+  'ᠰᠡᠷᠢᠭᠦᠨ', // сэрүүн зун
+  'ᠬᠤᠷ᠎ᠠ', // хур зун
+]);
+
+const STANDALONE_DETACHED_SUFFIXES = new Set([
+  'ᠤᠨ', 'ᠦᠨ', 'ᠣᠨ', 'ᠥᠨ', 'ᠶᠢᠨ', 'ᠢᠨ',
+  'ᠤ', 'ᠦ', 'ᠢ', 'ᠶᠢ',
+  'ᠳᠤ', 'ᠳᠦ', 'ᠲᠤ', 'ᠲᠦ',
+  'ᠠᠴᠠ', 'ᠡᠴᠡ',
+  'ᠪᠠᠷ', 'ᠪᠡᠷ', 'ᠢᠶᠠᠷ', 'ᠢᠶᠡᠷ',
+  'ᠲᠠᠢ', 'ᠲᠡᠢ',
+  'ᠪᠠᠨ', 'ᠪᠡᠨ', 'ᠢᠶᠠᠨ', 'ᠢᠶᠡᠨ',
+  'ᠤᠳ', 'ᠦᠳ', 'ᠨᠢ',
+]);
+
+/**
+ * Харьяалахын тийн ялгалын ( ᠤᠨ /  ᠦᠨ) салангид бичлэгийг «ᠵᠤᠨ» (зун)-тай андуурсныг
+ * болон хоосон зайгаар салсан тийн ялгалуудыг шүд/шилбэ ба өгүүлбэрийн бүтцээр сэргээнэ.
+ */
+export function fixMisreadCaseSuffixes(tradText, wordStrokes = []) {
+  if (!tradText) return '';
+  const tokens = String(tradText).split(/([ \t\r\n]+)/);
+
+  // Жишээ нь: "ᠬᠣᠩᠭᠤᠷ ᠵᠤᠨ ᠡᠯᠡᠰᠦ" -> "ᠬᠣᠩᠭᠤᠷ ᠤᠨ ᠡᠯᠡᠰᠦ"
+  const out = [];
+  let wordIdx = 0;
+
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (!tok) continue;
+    if (/^[ \t\r\n]+$/.test(tok)) {
+      out.push(tok);
+      continue;
+    }
+
+    const stroke = wordStrokes[wordIdx] || null;
+    wordIdx++;
+
+    const cleanTok = tok.replace(/^[\u1802-\u1805.,?!:;]+|[\u1802-\u1805.,?!:;]+$/g, '');
+    const leadP = tok.match(/^[\u1802-\u1805.,?!:;]*/)?.[0] || '';
+    const trailP = tok.match(/[\u1802-\u1805.,?!:;]*$/)?.[0] || '';
+
+    // Өмнөх бодит үгтэй залгаж бичих ёстой салангид нөхцөл эсэхийг шалгах
+    const prevIdx = out.length - 1;
+    const hasSpaceBefore = prevIdx >= 1 && /^[ \t]+$/.test(out[prevIdx]);
+    const prevWord = hasSpaceBefore ? out[prevIdx - 1] : '';
+    const prevClean = prevWord.replace(/[\u1802-\u1805.,?!:;]/g, '').split(NNBSP)[0];
+
+    if (hasSpaceBefore && prevClean.length >= 2 && !/[\u1802-\u1805.,?!:;]$/.test(prevWord)) {
+      // 1. "ᠵᠤᠨ" (зун) нь үнэндээ харьяалахын тийн ялгал ( ᠤᠨ/ ᠦᠨ) мөн эсэх
+      const isZunMisread =
+        (cleanTok === 'ᠵᠤᠨ' || cleanTok === 'ᠵᠣᠨ' || cleanTok === 'ᠵᠦᠨ') &&
+        ((stroke && stroke.hasInitialShilbe === false) ||
+          (!SEASON_ZUN_MODIFIERS.has(prevClean) && !leadP));
+
+      if (isZunMisread) {
+        const harmony = detectTraditionalHarmony(prevClean);
+        const fixedSuffix = harmony === 'эм' ? 'ᠦᠨ' : 'ᠤᠨ';
+        out.pop(); // зайг авч хаяна
+        out[out.length - 1] = `${prevWord}${NNBSP}${fixedSuffix}${trailP}`;
+        continue;
+      }
+
+      // 2. Салангид танигдсан тийн ялгалуудыг NNBSP-ээр наах ("ᠣᠨ" -> " ᠤᠨ")
+      if (STANDALONE_DETACHED_SUFFIXES.has(cleanTok) && !leadP) {
+        let fixedSuffix = cleanTok;
+        if (cleanTok === 'ᠣᠨ') fixedSuffix = 'ᠤᠨ';
+        else if (cleanTok === 'ᠥᠨ') fixedSuffix = 'ᠦᠨ';
+        out.pop();
+        out[out.length - 1] = `${prevWord}${NNBSP}${fixedSuffix}${trailP}`;
+        continue;
+      }
+    }
+
+    out.push(tok);
+  }
+
+  return out.join('');
+}
 
 const UNSUPPORTED_OCR_MSG = 'This text format or handwriting is not supported.';
 
@@ -282,9 +394,10 @@ function assessOcrLegibility(rawNormalized, cleanTrad, cleanCyr, confidence = 10
  * мөр хоорондын тасархайг нэгтгэх, цэвэр Монгол кирилл болгох
  */
 export function postprocessMongolianText(rawTradText, options = {}) {
-  const { continuous = true, confidence = 100 } = options;
+  const { continuous = true, confidence = 100, wordStrokes = [] } = options;
   const normalized = normalizeMongolianUnicode(rawTradText);
-  const workingText = continuous ? mergeContinuousTraditionalLines(normalized) : normalized;
+  const lineMerged = continuous ? mergeContinuousTraditionalLines(normalized) : normalized;
+  const workingText = fixMisreadCaseSuffixes(lineMerged, wordStrokes);
   const parts = workingText.split(/([ \t\r\n]+)/);
   const corrections = [];
   const fixedParts = [];
@@ -346,5 +459,175 @@ export function postprocessMongolianText(rawTradText, options = {}) {
     cyrillicText,
     corrections,
     legibility,
+  };
+}
+
+// Хурдан AI хэл зүйн цэвэрлэгч: Кирилл корпусын үгийн сан ба түгээмэл OCR алдааны залруулга
+const cyrLexiconSet = new Set();
+for (const item of irregulars) cyrLexiconSet.add(item.cyrillic.toLowerCase());
+for (const item of dictionary.words) cyrLexiconSet.add(item.cyrillic.toLowerCase());
+for (const cyr of Object.values(reverseLexicon)) cyrLexiconSet.add(cyr.toLowerCase());
+
+const CYR_OCR_FIX_RULES = [
+  [/([аэоөуү])и(н|г|д|с|т|р|л|м|в|х)?$/i, '$1й$2'],
+  [/([аоу])и([а-яөү])/gi, '$1й$2'],
+  [/([эөү])и([а-яөү])/gi, '$1й$2'],
+  [/эжэл/gi, 'эзэл'],
+  [/үжэлэхүл/gi, 'үзэсгэл'],
+  [/үжэсгэл/gi, 'үзэсгэл'],
+  [/киломэтэр/gi, 'километр'],
+  [/аимаг/gi, 'аймаг'],
+  [/баигаль/gi, 'байгаль'],
+  [/элэмү/gi, 'элс'],
+  [/элэмэүэ/gi, 'элс'],
+  [/хөрдөг/gi, 'хүрдэг'],
+];
+
+function weightedVisualDistance(aChars, bChars) {
+  const m = aChars.length;
+  const n = bChars.length;
+  if (Math.abs(m - n) > 2) return 99;
+  const dp = Array.from({ length: m + 1 }, () => new Float32Array(n + 1));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const ca = aChars[i - 1];
+      const cb = bChars[j - 1];
+      let subCost = 0;
+      if (ca !== cb) {
+        const alts = CONFUSABLE_MAP.get(ca);
+        subCost = alts && alts.includes(cb) ? 0.35 : 1.0;
+      }
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + subCost
+      );
+    }
+  }
+  return dp[m][n];
+}
+
+function findBestVisualLexiconMatch(rootTrad, strokeSpec = null) {
+  const chars = [...rootTrad];
+  const len = chars.length;
+  if (len < 3) return null;
+
+  let best = null;
+  let bestScore = 1.65;
+
+  for (let l = Math.max(2, len - 1); l <= len + 1; l++) {
+    const bucket = canonicalByLength.get(l);
+    if (!bucket) continue;
+    for (let k = 0; k < bucket.length; k++) {
+      const cand = bucket[k];
+      const candChars = [...cand.traditional];
+      if (candChars[0] !== chars[0] && !(CONFUSABLE_MAP.get(chars[0])?.includes(candChars[0]))) {
+        continue;
+      }
+      const dist = weightedVisualDistance(chars, candChars);
+      if (dist > 1.55) continue;
+      let penalty = dist;
+      if (strokeSpec && cand.spec) {
+        penalty += Math.abs(strokeSpec.shilbeCount - cand.spec.shilbe) * 0.12;
+        penalty += Math.abs(strokeSpec.loopCount - cand.spec.loops) * 0.15;
+      }
+      if (penalty < bestScore) {
+        bestScore = penalty;
+        best = cand;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Хурдан дотоод AI хэл зүйн цэвэрлэгч (< 80 мс):
+ *  - Тийн ялгалын (зун ->  ᠤᠨ) ба цэг/шүд/шилбэний андуурлыг 34,000+ үгийн сангаар засна
+ *  - Кирилл орчуулгын үсгийн алдааг цэвэрлэж, тасралтгүй зөв Монгол кирилл өгүүлбэр болгоно
+ */
+export function cleanOcrWithLinguisticAi(rawTraditional, wordStrokes = []) {
+  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const base = postprocessMongolianText(rawTraditional, {
+    continuous: true,
+    confidence: 100,
+    wordStrokes,
+  });
+
+  const parts = base.traditionalText.split(/([ \t\r\n]+)/);
+  const fixes = [...base.corrections];
+  const cleanedParts = [];
+  let wordIdx = 0;
+
+  for (const part of parts) {
+    if (!part || /^[ \t\r\n]+$/.test(part)) {
+      cleanedParts.push(part);
+      continue;
+    }
+
+    const stroke = wordStrokes[wordIdx] || null;
+    wordIdx++;
+
+    const pMatch = part.match(/^([\u1802-\u1805.,?!:;]*)(.+?)([\u1802-\u1805.,?!:;]*)$/);
+    const leadP = pMatch ? pMatch[1] : '';
+    const core = pMatch ? pMatch[2] : part;
+    const trailP = pMatch ? pMatch[3] : '';
+    const sub = core.split(NNBSP);
+    const rootPart = sub[0];
+    const suffixTail = sub.length > 1 ? NNBSP + sub.slice(1).join(NNBSP) : '';
+
+    if (canonicalExactSet.has(rootPart)) {
+      cleanedParts.push(part);
+      continue;
+    }
+
+    const best = findBestVisualLexiconMatch(rootPart, stroke);
+    if (best && best.traditional !== rootPart) {
+      fixes.push({
+        raw: rootPart,
+        fixed: best.traditional,
+        reason: 'AI шүд/шилбэ ба толийн ойролцоо зайгаар залруулав',
+      });
+      cleanedParts.push(leadP + best.traditional + suffixTail + trailP);
+    } else {
+      cleanedParts.push(part);
+    }
+  }
+
+  const finalTrad = cleanedParts.join('').trim();
+  let cyr = translateText(finalTrad, 'trad-to-cyr').outputText;
+
+  // Кирилл үгсийн OCR гаралтай "и -> й", "ж <-> з" андуурлыг цэвэрлэх
+  cyr = cyr
+    .split(/([ \t\r\n.,?!:;]+)/)
+    .map((tok) => {
+      if (!tok || /^[ \t\r\n.,?!:;]+$/.test(tok)) return tok;
+      const lower = tok.toLowerCase();
+      if (cyrLexiconSet.has(lower)) return tok;
+      let fixed = lower;
+      for (const [re, rep] of CYR_OCR_FIX_RULES) {
+        fixed = fixed.replace(re, rep);
+      }
+      if (fixed !== lower) {
+        fixes.push({ raw: tok, fixed, reason: 'Кирилл зөв бичгийн AI засал' });
+        return fixed;
+      }
+      return tok;
+    })
+    .join('');
+
+  const finalCyr = sanitizeCyrillicOcrOutput(cyr, true);
+  const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+  return {
+    ok: true,
+    traditionalText: finalTrad,
+    cyrillicText: finalCyr,
+    fixes,
+    fixCount: fixes.length,
+    engineLabel: 'Галигтан AI хэл зүйн цэвэрлэгч',
+    durationMs: Math.max(1, Math.round(t1 - t0)),
   };
 }

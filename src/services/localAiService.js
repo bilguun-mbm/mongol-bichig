@@ -26,14 +26,18 @@ export function getOllamaBaseUrl() {
 }
 
 export async function listLocalOllamaModels() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
   try {
-    const res = await fetch(`${getOllamaBaseUrl()}/api/tags`);
+    const res = await fetch(`${getOllamaBaseUrl()}/api/tags`, { signal: controller.signal });
+    clearTimeout(timer);
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data.models)
       ? data.models.map((m) => m.name).filter(Boolean)
       : [];
   } catch {
+    clearTimeout(timer);
     return [];
   }
 }
@@ -219,7 +223,7 @@ export async function refineOcrWithAi({
 
   if (mode === 'ollama') {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 120000);
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch(`${getOllamaBaseUrl()}/api/generate`, {
         method: 'POST',

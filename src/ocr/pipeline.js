@@ -78,6 +78,7 @@ export async function runMongolianOcrPipeline(source, options = {}) {
   const post = postprocessMongolianText(rawRecog.traditionalText, {
     continuous: true,
     confidence: rawRecog.confidence,
+    wordStrokes: matchedWords,
   });
 
   if (post.legibility && !post.legibility.supported) {

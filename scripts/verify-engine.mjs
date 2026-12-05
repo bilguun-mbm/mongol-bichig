@@ -9,8 +9,13 @@ import {
   translateText,
 } from '../src/engine/morphology.js';
 import { traditionalToGalig } from '../src/engine/transliterate.js';
-import { normalizeMongolianUnicode, postprocessMongolianText } from '../src/ocr/postprocess.js';
-import { decodeCtcLogits } from '../src/ocr/onnxEngine.js';
+import {
+  cleanOcrWithLinguisticAi,
+  fixMisreadCaseSuffixes,
+  normalizeMongolianUnicode,
+  postprocessMongolianText,
+} from '../src/ocr/postprocess.js';
+import { decodeCtcLogits, extractWordStrokeStructure } from '../src/ocr/onnxEngine.js';
 import { formatMongolForDisplay } from '../src/utils/fontClass.js';
 import { numberToMongolianWords } from '../src/engine/numbers.js';
 import { applyAllProofreadFixes, proofreadTranslation } from '../src/engine/aiProofreader.js';
@@ -310,6 +315,43 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   assert.equal(gibberishPost.legibility.supported, false);
   assert.equal(gibberishPost.legibility.unsupportedMessage, 'This text format or handwriting is not supported.');
 
+  // зун ->  ᠤᠨ харьяалахын тийн ялгал залруулга ба хурдан AI цэвэрлэгч
+  const fixedZun = fixMisreadCaseSuffixes('ᠬᠣᠩᠭᠤᠷ ᠵᠤᠨ ᠡᠯᠡᠰᠦ');
+  assert.equal(fixedZun, `ᠬᠣᠩᠭᠤᠷ${NNBSP}ᠤᠨ ᠡᠯᠡᠰᠦ`);
+  const zunPost = postprocessMongolianText('ᠬᠣᠩᠭᠤᠷ ᠵᠤᠨ ᠡᠯᠡᠰᠦ');
+  assert.equal(zunPost.cyrillicText, 'Хонгорын элс');
+
+  const aiClean = cleanOcrWithLinguisticAi('ᠬᠣᠩᠭᠤᠷ ᠵᠤᠨ ᠡᠯᠡᠰᠦ ᠂ ᠪᠠᠢᠢᠭᠠᠯᠢ');
+  assert.equal(aiClean.ok, true);
+  assert.ok(aiClean.durationMs < 500, `AI clean took too long: ${aiClean.durationMs}ms`);
+  assert.ok(aiClean.cyrillicText.includes('Хонгорын элс'));
+
+  // Шүд (богино) ба Шилбэ (урт) урт хэмжилтийн тест
+  const w = 16;
+  const h = 30;
+  const bin = new Uint8Array(w * h);
+  for (let y = 2; y < 28; y++) {
+    bin[y * w + 12] = 1; // нуруу
+    bin[y * w + 13] = 1;
+  }
+  // 2 богино шүд (урт 3px, зузаан 2px)
+  for (let x = 9; x <= 12; x++) {
+    bin[6 * w + x] = 1;
+    bin[7 * w + x] = 1;
+    bin[13 * w + x] = 1;
+    bin[14 * w + x] = 1;
+  }
+  // 1 урт шилбэ (урт 9px, зузаан 2px)
+  for (let x = 3; x <= 12; x++) {
+    bin[21 * w + x] = 1;
+    bin[22 * w + x] = 1;
+  }
+  const stroke = extractWordStrokeStructure(bin, w, { x: 0, y: 0, w, h });
+  assert.ok(stroke.teethCount >= 2, `Expected teethCount >= 2, got ${stroke.teethCount}`);
+  assert.ok(stroke.shilbeCount >= 1, `Expected shilbeCount >= 1, got ${stroke.shilbeCount}`);
+  assert.ok(stroke.avgShilbeLen > stroke.avgShudLen, `Expected avgShilbeLen > avgShudLen`);
+  assert.ok(stroke.shilbeToShudRatio > 1.5, `Expected ratio > 1.5, got ${stroke.shilbeToShudRatio}`);
+
   // CTC greedy decoder sanity test
   const numClasses = charset.length;
   const idxN = charset.indexOf('ᠨ');
@@ -325,6 +367,15 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   const decoded = decodeCtcLogits(logits, [5, 1, numClasses], charset);
   assert.equal(decoded.text, 'ᠨᠣᠮ');
   assert.ok(decoded.confidence >= 95);
+});
+
+// 6g. Галигтан брэнд ба үндсэн компонентууд
+check('Galigtan rebrand, Sidebar & TraditionalKeyboard files', () => {
+  const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
+  assert.ok(html.includes('Галигтан'));
+  assert.ok(fs.existsSync(path.resolve('src/components/GaligtanLogo.jsx')));
+  assert.ok(fs.existsSync(path.resolve('src/components/Sidebar.jsx')));
+  assert.ok(fs.existsSync(path.resolve('src/components/TraditionalKeyboard.jsx')));
 });
 
 // 7. Zero-English UI шалгалт (хэрэглэгчийн хүссэн Perspo. логоноос бусад)

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, Bot, Check, CheckCircle2, Copy, Eraser, Keyboard, Settings, Sparkles, Wand2 } from 'lucide-react';
 import { NNBSP, translateText } from '../engine/morphology.js';
 import { applyAllProofreadFixes, applyProofreadFix, proofreadTranslation } from '../engine/aiProofreader.js';
@@ -6,6 +6,7 @@ import { traditionalToGalig } from '../engine/transliterate.js';
 import { detectBrowserAiSupport, interpretWithBrowserAi, interpretWithLocalOllama, listLocalOllamaModels } from '../services/localAiService.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
+import TraditionalKeyboard from './TraditionalKeyboard.jsx';
 import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const QUICK_EXAMPLES = [
@@ -18,13 +19,6 @@ const KIMO_SAMPLE = 'Монголын ард түмэн сэргэг байг э
 const QUICK_PARAGRAPH =
   'Монгол улсын түүх, соёл, уламжлалт бичиг ба баатарлаг ард түмэн.\nӨвөг дээдэс маань эрдэм мэдлэг, төрөлх хэл бичгээ нандигнан хадгалж ирсэн билээ.';
 
-const TRAD_PALETTE = [
-  'ᠠ', 'ᠡ', 'ᠢ', 'ᠣ', 'ᠤ', 'ᠥ', 'ᠦ',
-  'ᠨ', 'ᠩ', 'ᠪ', 'ᠫ', 'ᠬ', 'ᠭ', 'ᠮ',
-  'ᠯ', 'ᠰ', 'ᠱ', 'ᠲ', 'ᠳ', 'ᠴ', 'ᠵ',
-  'ᠶ', 'ᠷ', 'ᠸ', '᠂', '᠃', '᠎', ' ',
-];
-
 export default function Translator({
   inputText,
   setInputText,
@@ -32,10 +26,11 @@ export default function Translator({
   setDirection,
   fontStyle,
 }) {
+  const textareaRef = useRef(null);
   const [copied, setCopied] = useState(false);
   const [copiedGalig, setCopiedGalig] = useState(false);
   const [textSize, setTextSize] = useState('lg');
-  const [showPalette, setShowPalette] = useState(false);
+  const [showKeyboard, setShowKeyboard] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showGalig, setShowGalig] = useState(true);
   const [convertNumbers, setConvertNumbers] = useState(true);
@@ -248,6 +243,56 @@ export default function Translator({
     setInputText(word);
   }
 
+  function handleKeyboardInsert(char) {
+    const hasTradChars = /[\u1800-\u18AF]/.test(inputText);
+    let baseText = inputText;
+    if (direction === 'cyr-to-trad') {
+      setDirection('trad-to-cyr');
+      setSelectedHomographs({});
+      clearInspection();
+      if (!hasTradChars) {
+        baseText = '';
+      }
+    }
+
+    const el = textareaRef.current;
+    const start = el && baseText === inputText ? (el.selectionStart ?? baseText.length) : baseText.length;
+    const end = el && baseText === inputText ? (el.selectionEnd ?? start) : baseText.length;
+    const nextText = baseText.slice(0, start) + char + baseText.slice(end);
+    const nextPos = start + char.length;
+
+    setInputText(nextText);
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+        textareaRef.current.setSelectionRange(nextPos, nextPos);
+      }
+    });
+  }
+
+  function handleKeyboardBackspace() {
+    const el = textareaRef.current;
+    const start = el ? (el.selectionStart ?? inputText.length) : inputText.length;
+    const end = el ? (el.selectionEnd ?? start) : inputText.length;
+    let nextText = inputText;
+    let nextPos = start;
+
+    if (start !== end) {
+      nextText = inputText.slice(0, start) + inputText.slice(end);
+    } else if (start > 0) {
+      nextText = inputText.slice(0, start - 1) + inputText.slice(end);
+      nextPos = start - 1;
+    }
+
+    setInputText(nextText);
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+        textareaRef.current.setSelectionRange(nextPos, nextPos);
+      }
+    });
+  }
+
   async function handleRunLocalAi() {
     if (!inputText.trim()) return;
     setAiResult({ loading: true, text: '', error: '' });
@@ -342,6 +387,20 @@ export default function Translator({
             >
               <Sparkles className="w-3.5 h-3.5" />
               Цогцолбор өгүүлбэр турших
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowKeyboard((v) => !v)}
+              title="Үндэсний бичгийн цахим гар"
+              aria-expanded={showKeyboard}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 border text-xs font-semibold transition-colors cursor-pointer ${
+                showKeyboard
+                  ? 'bg-[var(--accent-lapis)] text-white border-transparent'
+                  : 'border-[var(--accent-lapis)]/45 bg-[var(--bg-canvas)] text-[var(--accent-lapis)] hover:bg-[var(--accent-lapis)]/10'
+              }`}
+            >
+              <Keyboard className="w-3.5 h-3.5" />
+              Монгол гар
             </button>
             <button
               type="button"
@@ -469,20 +528,18 @@ export default function Translator({
               {direction === 'cyr-to-trad' ? 'Кирилл монгол бичвэр' : 'Үндэсний бичиг (Босоо / Юникод)'}
             </span>
             <div className="flex items-center gap-2">
-              {direction === 'trad-to-cyr' && (
-                <button
-                  type="button"
-                  onClick={() => setShowPalette((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border cursor-pointer ${
-                    showPalette
-                      ? 'bg-[var(--accent-lapis)] text-white border-transparent'
-                      : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--line-hairline)]'
-                  }`}
-                >
-                  <Keyboard className="w-3.5 h-3.5" />
-                  Үсгийн самбар
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setShowKeyboard((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border cursor-pointer ${
+                  showKeyboard
+                    ? 'bg-[var(--accent-lapis)] text-white border-transparent'
+                    : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--line-hairline)] hover:border-[var(--accent-lapis)]'
+                }`}
+              >
+                <Keyboard className="w-3.5 h-3.5" />
+                Монгол гар
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -499,24 +556,19 @@ export default function Translator({
             </div>
           </div>
 
-          {direction === 'trad-to-cyr' && showPalette && (
-            <div className="p-3 bg-[var(--bg-canvas)] border-b border-[var(--line-hairline)] flex flex-wrap gap-1">
-              {TRAD_PALETTE.map((ch, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setInputText((prev) => prev + ch)}
-                  title={ch === ' ' ? 'Салж бичих зай (U+202F)' : ch === '᠎' ? 'Орхиц (U+180E)' : ch}
-                  className="w-8 h-9 bg-[var(--bg-surface)] border border-[var(--line-hairline)] hover:border-[var(--accent-lapis)] flex items-center justify-center mongol-inline text-lg cursor-pointer text-[var(--ink-primary)]"
-                >
-                  {ch === ' ' ? '⎵' : ch === '᠎' ? '◌' : ch}
-                </button>
-              ))}
-            </div>
+          {showKeyboard && (
+            <TraditionalKeyboard
+              onInsert={handleKeyboardInsert}
+              onBackspace={handleKeyboardBackspace}
+              onNewline={() => handleKeyboardInsert('\n')}
+              onClose={() => setShowKeyboard(false)}
+              fontStyle={fontStyle}
+            />
           )}
 
           <div className="p-5 flex-1 flex flex-col">
             <textarea
+              ref={textareaRef}
               value={inputText}
               onChange={(e) => {
                 setInputText(e.target.value);

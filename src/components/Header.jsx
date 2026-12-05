@@ -1,94 +1,73 @@
 import React from 'react';
-import {
-  BookOpen,
-  BookMarked,
-  Feather,
-  GraduationCap,
-  Grid3X3,
-  Languages,
-  ScanText,
-  Sparkles,
-  Timer,
-} from 'lucide-react';
+import { Menu, PanelLeftOpen } from 'lucide-react';
 import { AlkhanKheeStrip } from './TraditionalPatternsSVG.jsx';
-import SunMoonLogo from './SunMoonLogo.jsx';
 import WaterFlowTabs from './WaterFlowTabs.jsx';
-
-const NAV_ITEMS = [
-  { id: 'translator', label: 'Орчуулагч', icon: Languages },
-  { id: 'ocr', label: 'Зураг унших', icon: ScanText },
-  { id: 'reading', label: 'Уншлага', icon: Timer },
-  { id: 'curriculum', label: 'Сурах бичиг', icon: GraduationCap },
-  { id: 'devsger', label: 'Дэвсгэр үсэг', icon: BookMarked },
-  { id: 'letters', label: 'Үсэг судлал', icon: Feather },
-  { id: 'syllables', label: 'Үеийн хүснэгт', icon: Grid3X3 },
-  { id: 'dictionary', label: 'Толь бичиг', icon: BookOpen },
-];
-
-const FONT_STYLE_ITEMS = [
-  { id: 'print', label: 'Хэвлэмэл' },
-  { id: 'classic', label: 'Сонгодог' },
-  { id: 'brush', label: 'Бийр', icon: Sparkles },
-  { id: 'dashtseden', label: 'Дашцэдэн', icon: Feather },
-];
+import GaligtanLogo from './GaligtanLogo.jsx';
+import { FONT_STYLE_ITEMS, NAV_ITEMS } from './Sidebar.jsx';
 
 export default function Header({
   activeTab,
-  onChangeTab,
   fontStyle,
   onToggleFontStyle,
-  theme,
-  onToggleTheme,
+  sidebarCollapsed,
+  onToggleSidebarCollapse,
+  onOpenMobileMenu,
 }) {
+  const activeNav = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
+  const ActiveIcon = activeNav.icon;
+
   return (
-    <header className="sticky top-0 z-30 bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[var(--line-hairline)]">
+    <header className="sticky top-0 z-20 bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[var(--line-hairline)]">
       <AlkhanKheeStrip />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          {/* Нар → Сар хувирах уламжлалт лого ба гарчиг */}
-          <div className="flex items-center gap-3.5">
-            <SunMoonLogo theme={theme} onToggleTheme={onToggleTheme} />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Гар утасны цэс нээх товч */}
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Цэс нээх"
+            title="Цэс нээх"
+            className="lg:hidden p-2 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] cursor-pointer"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+
+          {/* Компьютер дээр самбар хураалттай үед дэлгэх товч */}
+          {sidebarCollapsed && (
             <button
               type="button"
-              onClick={() => onChangeTab('translator')}
-              className="text-left group cursor-pointer"
+              onClick={onToggleSidebarCollapse}
+              aria-label="Цэс дэлгэх"
+              title="Цэс дэлгэх"
+              className="hidden lg:inline-flex p-1.5 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:text-[var(--accent-lapis)] cursor-pointer"
             >
-              <div className="flex items-center gap-2.5">
-                <h1 className="font-serif-mn text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)]">
-                  Монгол Бичиг
-                </h1>
-                <span className="mongol-inline text-base text-[var(--accent-seal)] hidden sm:inline">
-                  ᠮᠣᠩᠭᠤᠯ ᠪᠢᠴᠢᠭ
-                </span>
-              </div>
-              <p className="text-xs text-[var(--ink-muted)]">
-                Үндэсний бичгийн орчуулагч, сурах бичиг, уншлага ба зураг танигч
-              </p>
+              <PanelLeftOpen className="w-4 h-4" />
             </button>
+          )}
+
+          {/* Гар утсан дээр Галигтан лого харагдана */}
+          <div className="lg:hidden pt-1">
+            <GaligtanLogo compact showSubtitle={false} />
           </div>
 
-          {/* Бичгийн хэв — Ус шиг урсах таб */}
-          <div className="flex items-center gap-2 border border-[var(--line-hairline)] bg-[var(--bg-surface)] pl-3 pr-1 py-0.5 rounded-full">
-            <span className="text-[11px] font-medium text-[var(--ink-muted)] hidden md:inline">
-              Бичгийн хэв:
-            </span>
-            <WaterFlowTabs
-              items={FONT_STYLE_ITEMS}
-              activeId={fontStyle}
-              onSelect={onToggleFontStyle}
-              size="sm"
-              ariaLabel="Бичгийн хэв сонгох"
-            />
+          {/* Идэвхтэй цэсний гарчиг */}
+          <div className="hidden lg:flex items-center gap-2 text-sm font-bold text-[var(--ink-primary)]">
+            <ActiveIcon className="w-4 h-4 text-[var(--accent-lapis)]" />
+            <span>{activeNav.label}</span>
           </div>
         </div>
 
-        {/* Үндсэн цэс — Ус шиг урсах таб (зузаан зураасгүй) */}
-        <div className="border-t border-[var(--line-hairline)]">
+        {/* Бичгийн хэв — Ус шиг урсах таб */}
+        <div className="flex items-center gap-2 border border-[var(--line-hairline)] bg-[var(--bg-surface)] pl-3 pr-1 py-0.5 rounded-full">
+          <span className="text-[11px] font-medium text-[var(--ink-muted)] hidden md:inline">
+            Бичгийн хэв:
+          </span>
           <WaterFlowTabs
-            items={NAV_ITEMS}
-            activeId={activeTab}
-            onSelect={onChangeTab}
-            ariaLabel="Үндсэн цэс"
+            items={FONT_STYLE_ITEMS}
+            activeId={fontStyle}
+            onSelect={onToggleFontStyle}
+            size="sm"
+            ariaLabel="Бичгийн хэв сонгох"
           />
         </div>
       </div>

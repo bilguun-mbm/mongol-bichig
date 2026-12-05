@@ -21,7 +21,7 @@ import {
   runMongolianOcrPipeline,
   tryLoadDefaultOnnxModel,
 } from '../ocr/pipeline.js';
-import { postprocessMongolianText } from '../ocr/postprocess.js';
+import { cleanOcrWithLinguisticAi, postprocessMongolianText } from '../ocr/postprocess.js';
 import { listLocalOllamaModels, refineOcrWithAi } from '../services/localAiService.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
@@ -33,6 +33,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
   const fileInputRef = useRef(null);
   const onnxInputRef = useRef(null);
   const overlayCanvasRef = useRef(null);
+  const onnxLoadPromiseRef = useRef(null);
 
   const [previewUrl, setPreviewUrl] = useState('');
   const [loading, setLoading] = useState(false);
@@ -49,12 +50,15 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
   const [modelStatusMsg, setModelStatusMsg] = useState('');
   const [aiRefinedCyr, setAiRefinedCyr] = useState('');
   const [aiRefining, setAiRefining] = useState(false);
+  const [aiCleanStatus, setAiCleanStatus] = useState('');
 
   useEffect(() => {
     let mounted = true;
-    tryLoadDefaultOnnxModel().then((m) => {
+    const p = tryLoadDefaultOnnxModel().then((m) => {
       if (mounted && m) setOnnxModel(m);
+      return m;
     });
+    onnxLoadPromiseRef.current = p;
     return () => {
       mounted = false;
     };
@@ -67,8 +71,14 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
     setLoading(true);
     setOcrResult(null);
     setAiRefinedCyr('');
+    setAiCleanStatus('');
 
     try {
+      let activeModel = customModel;
+      if (!activeModel && onnxLoadPromiseRef.current) {
+        activeModel = await onnxLoadPromiseRef.current;
+      }
+
       const img = new Image();
       img.crossOrigin = 'anonymous';
       await new Promise((resolve, reject) => {
@@ -76,7 +86,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
         img.onerror = reject;
         img.src = srcUrl;
       });
-      const res = await runMongolianOcrPipeline(img, { onnxModel: customModel });
+      const res = await runMongolianOcrPipeline(img, { onnxModel: activeModel });
       setOcrResult(res);
       if (res.ok) {
         setEditableTrad(res.traditionalText || '');
@@ -136,6 +146,26 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
         ctx.moveTo(mw.spineX, mw.box.y);
         ctx.lineTo(mw.spineX, mw.box.y + mw.box.h);
         ctx.stroke();
+
+        // Шүд (богино) — алтлаг зураас
+        ctx.strokeStyle = '#B87A14';
+        ctx.lineWidth = 1.5;
+        for (const sp of mw.shudPeaks || []) {
+          ctx.beginPath();
+          ctx.moveTo(mw.spineX, sp.y);
+          ctx.lineTo(sp.x, sp.y);
+          ctx.stroke();
+        }
+
+        // Шилбэ (урт) — улбар шар зураас
+        ctx.strokeStyle = '#EA580C';
+        ctx.lineWidth = 2.0;
+        for (const sh of mw.shilbePeaks || []) {
+          ctx.beginPath();
+          ctx.moveTo(mw.spineX, sh.y);
+          ctx.lineTo(sh.x, sh.y);
+          ctx.stroke();
+        }
 
         ctx.strokeStyle = '#0D6E52';
         ctx.lineWidth = 1.6;
@@ -204,17 +234,31 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
   async function handleAiRefine() {
     if (!editableTrad.trim() || aiRefining) return;
     setAiRefining(true);
+    setAiCleanStatus('Шүд/шилбэ ба толиор AI цэвэрлэж байна...');
     try {
+      // 1. Хурдан дотоод AI хэл зүйн цэвэрлэгч (< 80 мс, гацахгүй)
+      const cleaned = cleanOcrWithLinguisticAi(editableTrad, ocrResult?.matchedWords || []);
+      if (cleaned.ok) {
+        if (cleaned.traditionalText) setEditableTrad(cleaned.traditionalText);
+        if (cleaned.cyrillicText) setAiRefinedCyr(cleaned.cyrillicText);
+        setAiCleanStatus(
+          `AI цэвэрлэлт дууслаа · ${cleaned.fixCount} залруулга · ${cleaned.durationMs} мс`
+        );
+      }
+
+      // 2. Хэрэв локал Ollama сервер асаалттай бол нэмэлтээр найруулгыг сайжруулна (1.5 сек хүлээнэ)
       const localModels = await listLocalOllamaModels();
-      const useOllama = localModels.length > 0;
-      const res = await refineOcrWithAi({
-        rawTraditional: editableTrad,
-        rawCyrillic: liveCyrillic,
-        mode: useOllama ? 'ollama' : 'browser',
-        model: useOllama ? localModels[0] : 'gemma3:4b',
-      });
-      if (res.ok && res.response) {
-        setAiRefinedCyr(res.response);
+      if (localModels.length > 0) {
+        const res = await refineOcrWithAi({
+          rawTraditional: cleaned.traditionalText || editableTrad,
+          rawCyrillic: cleaned.cyrillicText || liveCyrillic,
+          mode: 'ollama',
+          model: localModels[0],
+        });
+        if (res.ok && res.response) {
+          setAiRefinedCyr(res.response);
+          setAiCleanStatus(`Ollama (${localModels[0]}) + Хэл зүйн AI цэвэрлэлт дууслаа`);
+        }
       }
     } finally {
       setAiRefining(false);
@@ -543,6 +587,11 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                   <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] flex-1 text-base font-medium text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed min-h-[170px]">
                     {liveCyrillic}
                   </div>
+                  {aiCleanStatus && (
+                    <div className="p-2 border border-[var(--accent-lapis)]/40 bg-[var(--accent-lapis)]/8 text-[11px] font-medium text-[var(--accent-lapis)]">
+                      {aiCleanStatus}
+                    </div>
+                  )}
                   {ocrResult.corrections?.length > 0 && (
                     <div className="p-2.5 border border-[var(--accent-jade)]/40 bg-[var(--accent-jade)]/8 text-[11px] text-[var(--ink-secondary)]">
                       <strong className="text-[var(--accent-jade)]">Эгшиг зохицлын засал:</strong>{' '}
@@ -552,11 +601,11 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                 </div>
               </div>
 
-              {/* Үг бүрийн шүд, гэдэс (O), шилбэ, цэг тооцоо */}
+              {/* Үг бүрийн шүд, шилбэний урт, гэдэс (O), цэг тооцоо */}
               {ocrResult.matchedWords?.length > 0 && (
                 <div className="border border-[var(--line-hairline)] bg-[var(--bg-canvas)]/70 overflow-x-auto">
                   <div className="px-3.5 py-2 border-b border-[var(--line-hairline)] text-xs font-bold text-[var(--ink-primary)]">
-                    Илрүүлсэн үсгийн махбод (Шүд · Гэдэс O · Шилбэ · Цэг)
+                    Илрүүлсэн үсгийн махбод (Шүд ба Шилбэний урт · Гэдэс O · Цэг)
                   </div>
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
@@ -564,7 +613,9 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                         <th className="py-2 px-3">Багана</th>
                         <th className="py-2 px-3">Үндэсний бичиг</th>
                         <th className="py-2 px-3">Кирилл</th>
-                        <th className="py-2 px-3">Шүд</th>
+                        <th className="py-2 px-3">Шүд (px)</th>
+                        <th className="py-2 px-3">Шилбэ (px)</th>
+                        <th className="py-2 px-3">Шилбэ/Шүд</th>
                         <th className="py-2 px-3">Гэдэс (O)</th>
                         <th className="py-2 px-3">Цэг</th>
                       </tr>
@@ -577,7 +628,17 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                             {formatMongolForDisplay(mw.traditional, fontStyle)}
                           </td>
                           <td className="py-2 px-3 font-semibold text-[var(--ink-primary)]">{mw.cyrillic}</td>
-                          <td className="py-2 px-3">{mw.teethCount}</td>
+                          <td className="py-2 px-3">
+                            {mw.teethCount}
+                            {mw.avgShudLen > 0 ? ` (${mw.avgShudLen})` : ''}
+                          </td>
+                          <td className="py-2 px-3 text-[#EA580C] font-semibold">
+                            {mw.shilbeCount ?? 0}
+                            {mw.avgShilbeLen > 0 ? ` (${mw.avgShilbeLen})` : ''}
+                          </td>
+                          <td className="py-2 px-3 text-[var(--ink-secondary)]">
+                            {mw.shilbeToShudRatio > 0 ? `${mw.shilbeToShudRatio}x` : '—'}
+                          </td>
                           <td className="py-2 px-3">{mw.loopCount}</td>
                           <td className="py-2 px-3">{mw.dotCount}</td>
                         </tr>
