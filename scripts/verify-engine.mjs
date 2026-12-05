@@ -276,7 +276,43 @@ check('Reading passages (65 unique) & Medle curriculum (Grades 6-12)', () => {
   assert.ok(medle.toothCountingItems.length >= 10);
   assert.ok(medle.suffixBuilderItems.length >= 8);
   assert.ok(medle.devsgerSortItems.length >= 10);
-  assert.ok(medle.pairMatchSets.length >= 2);
+  assert.ok(medle.pairMatchSets.length >= 3);
+
+  // Тоглоомуудын харагдах дүрсийн давхцалгүй байдал (жишээ нь  ᠲᠦ vs  ᠲᠤ ижил харагдахгүй байх)
+  const toVisualOptionKey = (s) =>
+    String(s)
+      .replace(/[\u180B-\u180D\u180F]/g, '')
+      .replace(/[\u1821]/g, '\u1820') // э -> а (дүрсээр ижил)
+      .replace(/[\u1824\u1825\u1826]/g, '\u1823'); // у/ө/ү -> о (нөхцөлд дүрсээр ижил)
+
+  const suffixCorrectPositions = new Set();
+  for (const sb of medle.suffixBuilderItems) {
+    const keys = sb.options.map(toVisualOptionKey);
+    assert.equal(
+      new Set(keys).size,
+      sb.options.length,
+      `Duplicate visual suffix options in ${sb.id}: ${JSON.stringify(sb.options)}`
+    );
+    suffixCorrectPositions.add(sb.options.indexOf(sb.correct));
+  }
+  assert.ok(suffixCorrectPositions.size >= 3, 'Suffix builder correct answers should not always be index 0');
+
+  const quiz = JSON.parse(fs.readFileSync(path.resolve('src/data/quiz.json'), 'utf8'));
+  const quizCorrectPositions = new Set();
+  for (const q of quiz) {
+    const keys = q.options.map((o) => toVisualOptionKey(o.text));
+    assert.equal(
+      new Set(keys).size,
+      q.options.length,
+      `Duplicate visual quiz options in ${q.id}: ${JSON.stringify(q.options.map((o) => o.text))}`
+    );
+    for (const o of q.options) {
+      assert.ok(!/[а-яА-ЯөӨүҮ]/.test(o.text), `Cyrillic giveaway inside quiz option text in ${q.id}: "${o.text}"`);
+    }
+    quizCorrectPositions.add(q.options.findIndex((o) => o.isCorrect));
+  }
+  assert.equal(quizCorrectPositions.size, 3, 'Quiz correct answers should be distributed across 0, 1, 2');
+  assert.equal(fs.existsSync(path.resolve('src/assets/fonts/cmdashitseden.ttf')), false);
 });
 
 // 6e. LiquidGlassOrb устгагдсан эсэх

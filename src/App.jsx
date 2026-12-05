@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Header from './components/Header.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Translator from './components/Translator.jsx';
-import OcrReader from './components/OcrReader.jsx';
-import ReadingTrainer from './components/ReadingTrainer.jsx';
-import CurriculumGames from './components/CurriculumGames.jsx';
-import DevsgerGrammar from './components/DevsgerGrammar.jsx';
-import LetterLab from './components/LetterLab.jsx';
-import SyllableMatrix from './components/SyllableMatrix.jsx';
-import DictionaryView from './components/DictionaryView.jsx';
-import { AlkhanKheeStrip, UlziiDivider } from './components/TraditionalPatternsSVG.jsx';
+import { AlkhanKheeStrip, UlziiDivider, UlziiLoader } from './components/TraditionalPatternsSVG.jsx';
+
+const OcrReader = lazy(() => import('./components/OcrReader.jsx'));
+const ReadingTrainer = lazy(() => import('./components/ReadingTrainer.jsx'));
+const CurriculumGames = lazy(() => import('./components/CurriculumGames.jsx'));
+const DevsgerGrammar = lazy(() => import('./components/DevsgerGrammar.jsx'));
+const LetterLab = lazy(() => import('./components/LetterLab.jsx'));
+const SyllableMatrix = lazy(() => import('./components/SyllableMatrix.jsx'));
+const DictionaryView = lazy(() => import('./components/DictionaryView.jsx'));
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('translator');
@@ -136,42 +137,50 @@ export default function App() {
         />
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
-          {activeTab === 'translator' && (
-            <Translator
-              inputText={inputText}
-              setInputText={setInputText}
-              direction={direction}
-              setDirection={setDirection}
-              fontStyle={fontStyle}
-            />
-          )}
-          {activeTab === 'ocr' && (
-            <OcrReader
-              fontStyle={fontStyle}
-              onSendToTranslator={handleSendToTranslator}
-            />
-          )}
-          {activeTab === 'reading' && <ReadingTrainer fontStyle={fontStyle} />}
-          {activeTab === 'curriculum' && (
-            <CurriculumGames
-              fontStyle={fontStyle}
-              onSendToTranslator={handleSendToTranslator}
-            />
-          )}
-          {activeTab === 'devsger' && (
-            <DevsgerGrammar
-              fontStyle={fontStyle}
-              onSendToTranslator={handleSendToTranslator}
-            />
-          )}
-          {activeTab === 'letters' && <LetterLab fontStyle={fontStyle} />}
-          {activeTab === 'syllables' && <SyllableMatrix fontStyle={fontStyle} />}
-          {activeTab === 'dictionary' && (
-            <DictionaryView
-              fontStyle={fontStyle}
-              onSendToTranslator={handleSendToTranslator}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="py-16 flex justify-center">
+                <UlziiLoader label="Хуудас ачаалж байна..." />
+              </div>
+            }
+          >
+            {activeTab === 'translator' && (
+              <Translator
+                inputText={inputText}
+                setInputText={setInputText}
+                direction={direction}
+                setDirection={setDirection}
+                fontStyle={fontStyle}
+              />
+            )}
+            {activeTab === 'ocr' && (
+              <OcrReader
+                fontStyle={fontStyle}
+                onSendToTranslator={handleSendToTranslator}
+              />
+            )}
+            {activeTab === 'reading' && <ReadingTrainer fontStyle={fontStyle} />}
+            {activeTab === 'curriculum' && (
+              <CurriculumGames
+                fontStyle={fontStyle}
+                onSendToTranslator={handleSendToTranslator}
+              />
+            )}
+            {activeTab === 'devsger' && (
+              <DevsgerGrammar
+                fontStyle={fontStyle}
+                onSendToTranslator={handleSendToTranslator}
+              />
+            )}
+            {activeTab === 'letters' && <LetterLab fontStyle={fontStyle} />}
+            {activeTab === 'syllables' && <SyllableMatrix fontStyle={fontStyle} />}
+            {activeTab === 'dictionary' && (
+              <DictionaryView
+                fontStyle={fontStyle}
+                onSendToTranslator={handleSendToTranslator}
+              />
+            )}
+          </Suspense>
         </main>
 
         <footer className="mt-10 bg-[var(--bg-surface)] border-t border-[var(--line-hairline)]">

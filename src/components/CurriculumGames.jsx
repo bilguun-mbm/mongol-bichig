@@ -188,12 +188,13 @@ export default function CurriculumGames({ fontStyle, onSendToTranslator }) {
 function ToothCounterGame({ fontClass, fontStyle, onSendToTranslator }) {
   const items = medleData.toothCountingItems;
   const [idx, setIdx] = useState(0);
-  const [teethGuess, setTeethGuess] = useState(1);
+  const [teethGuess, setTeethGuess] = useState(0);
   const [loopsGuess, setLoopsGuess] = useState(0);
   const [checked, setChecked] = useState(false);
   const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
 
-  const item = items[idx % items.length];
+  const item = items[idx] || items[0];
   const isCorrect = teethGuess === item.teeth && loopsGuess === item.loops;
 
   function handleCheck() {
@@ -203,10 +204,45 @@ function ToothCounterGame({ fontClass, fontStyle, onSendToTranslator }) {
   }
 
   function handleNext() {
-    setIdx((i) => (i + 1) % items.length);
-    setTeethGuess(1);
+    if (idx + 1 >= items.length) {
+      setFinished(true);
+      return;
+    }
+    setIdx((i) => i + 1);
+    setTeethGuess(0);
     setLoopsGuess(0);
     setChecked(false);
+  }
+
+  function handleRestart() {
+    setIdx(0);
+    setTeethGuess(0);
+    setLoopsGuess(0);
+    setChecked(false);
+    setScore(0);
+    setFinished(false);
+  }
+
+  if (finished) {
+    return (
+      <div className="mongol-corner-frame border border-[var(--line-hairline)] bg-[var(--bg-surface)] p-8 text-center space-y-4">
+        <Award className="w-10 h-10 mx-auto text-[var(--accent-jade)]" />
+        <h3 className="font-serif-mn text-xl font-bold text-[var(--ink-primary)]">
+          Шүд ба Гэдэс тоологч амжилттай дууслаа!
+        </h3>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Нийт {items.length} үгээс <strong>{score}</strong> зөв тооллоо ({Math.round((score / items.length) * 100)}%).
+        </p>
+        <button
+          type="button"
+          onClick={handleRestart}
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-lapis)] text-white text-xs font-semibold cursor-pointer hover:opacity-90"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Дахин тоглох
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -217,11 +253,11 @@ function ToothCounterGame({ fontClass, fontStyle, onSendToTranslator }) {
             Шүд ба Гэдэс (O) тоологч (6–7 анги)
           </h3>
           <p className="text-xs text-[var(--ink-muted)]">
-            Босоо бичиглэл дэх үгийн шүд болон битүү гэдэсний тоог зөв тоолж тохируулна уу.
+            Босоо бичиглэл дэх үгийн шүд (богино шүд) болон битүү гэдэсний тоог зөв тоолно уу (титим нь шүд биш).
           </p>
         </div>
         <div className="text-xs font-bold text-[var(--accent-jade)]">
-          Оноо: {score} · Асуулт {(idx % items.length) + 1}/{items.length}
+          Оноо: {score} · Асуулт {idx + 1}/{items.length}
         </div>
       </div>
 
@@ -289,13 +325,25 @@ function ToothCounterGame({ fontClass, fontStyle, onSendToTranslator }) {
               Шалгах
             </button>
           ) : (
-            <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] space-y-2">
+            <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] space-y-2.5">
               <div className={`text-xs font-bold flex items-center gap-1.5 ${isCorrect ? 'text-[var(--accent-jade)]' : 'text-[var(--accent-seal)]'}`}>
                 {isCorrect ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
                 {isCorrect
                   ? 'Яг зөв тооллоо!'
                   : `Зөв хариу: ${item.teeth} шүд, ${item.loops} гэдэс (цэг: ${item.dots})`}
               </div>
+              {item.breakdown?.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {item.breakdown.map((b, bi) => (
+                    <span
+                      key={bi}
+                      className="px-2 py-0.5 text-[11px] bg-[var(--bg-surface)] border border-[var(--line-hairline)] text-[var(--ink-primary)]"
+                    >
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              )}
               <p className="text-xs text-[var(--ink-secondary)]">{item.hint}</p>
               <div className="flex items-center gap-3 pt-1">
                 <button
@@ -303,7 +351,7 @@ function ToothCounterGame({ fontClass, fontStyle, onSendToTranslator }) {
                   onClick={handleNext}
                   className="px-4 py-1.5 bg-[var(--accent-lapis)] text-white text-xs font-semibold cursor-pointer"
                 >
-                  Дараагийн үг
+                  {idx + 1 >= items.length ? 'Дүн харах' : 'Дараагийн үг'}
                 </button>
                 {onSendToTranslator && (
                   <button
@@ -329,13 +377,53 @@ function SuffixBuilderGame({ fontClass, fontStyle }) {
   const [idx, setIdx] = useState(0);
   const [chosen, setChosen] = useState(null);
   const [score, setScore] = useState(0);
+  const [showGaligHint, setShowGaligHint] = useState(false);
+  const [finished, setFinished] = useState(false);
 
-  const q = items[idx % items.length];
+  const q = items[idx] || items[0];
 
   function pick(opt) {
     if (chosen) return;
     setChosen(opt);
     if (opt === q.correct) setScore((s) => s + 1);
+  }
+
+  function handleNext() {
+    if (idx + 1 >= items.length) {
+      setFinished(true);
+      return;
+    }
+    setIdx((i) => i + 1);
+    setChosen(null);
+  }
+
+  function handleRestart() {
+    setIdx(0);
+    setChosen(null);
+    setScore(0);
+    setFinished(false);
+  }
+
+  if (finished) {
+    return (
+      <div className="mongol-corner-frame border border-[var(--line-hairline)] bg-[var(--bg-surface)] p-8 text-center space-y-4">
+        <Award className="w-10 h-10 mx-auto text-[var(--accent-jade)]" />
+        <h3 className="font-serif-mn text-xl font-bold text-[var(--ink-primary)]">
+          Нөхцөл угсрагч амжилттай дууслаа!
+        </h3>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Нийт {items.length} бодлогоос <strong>{score}</strong> зөв угсарлаа ({Math.round((score / items.length) * 100)}%).
+        </p>
+        <button
+          type="button"
+          onClick={handleRestart}
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-lapis)] text-white text-xs font-semibold cursor-pointer hover:opacity-90"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Дахин тоглох
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -346,11 +434,24 @@ function SuffixBuilderGame({ fontClass, fontStyle }) {
             Нөхцөл угсрагч (7–11 анги)
           </h3>
           <p className="text-xs text-[var(--ink-muted)]">
-            Язгуур үгийн төгсгөл болон эгшгийн зохицолд тохирох салж бичигдэх нөхцөлийг угсарна уу.
+            Язгуур үгийн төгсгөл болон дүрэмд тохирох салж бичигдэх нөхцөлийг угсарна уу.
           </p>
         </div>
-        <div className="text-xs font-bold text-[var(--accent-jade)]">
-          Оноо: {score} · {(idx % items.length) + 1}/{items.length}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowGaligHint((v) => !v)}
+            className={`px-2.5 py-1 text-[11px] font-semibold border cursor-pointer transition-colors ${
+              showGaligHint
+                ? 'bg-[var(--accent-gold)] text-white border-transparent'
+                : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--line-hairline)]'
+            }`}
+          >
+            Галиг тусламж
+          </button>
+          <div className="text-xs font-bold text-[var(--accent-jade)]">
+            Оноо: {score} · {idx + 1}/{items.length}
+          </div>
         </div>
       </div>
 
@@ -363,7 +464,7 @@ function SuffixBuilderGame({ fontClass, fontStyle }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-6 p-5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)]">
-        <div className={`mongol-vertical text-4xl h-28 flex items-center ${fontClass}`}>
+        <div className={`mongol-vertical whitespace-pre text-4xl h-28 flex items-center ${fontClass}`}>
           {formatMongolForDisplay(chosen ? `${q.stemTrad}${chosen}` : q.stemTrad, fontStyle)}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
@@ -375,17 +476,24 @@ function SuffixBuilderGame({ fontClass, fontStyle }) {
               if (isCorrect) cls = 'border-[var(--accent-jade)] bg-[var(--accent-jade)]/12';
               else if (isPicked) cls = 'border-[var(--accent-seal)] bg-[var(--accent-seal)]/12';
             }
+            const galigLabel = q.optionGaligs?.[opt] || '';
             return (
               <button
                 key={opt}
                 type="button"
                 disabled={Boolean(chosen)}
                 onClick={() => pick(opt)}
-                className={`p-4 border flex items-center justify-center cursor-pointer transition-colors min-h-[100px] ${cls}`}
+                className={`p-4 border flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors min-h-[112px] ${cls}`}
               >
-                <span className={`mongol-vertical text-3xl ${fontClass}`}>
-                  {formatMongolForDisplay(opt.replace(/^\u202F/, ''), fontStyle)}
+                {/* NNBSP (\u202F) хэвээр хадгалж + whitespace-pre ашигласнаар товч дээрх дүрс нь эцсийн үгийн нөхцөлийн дүрстэй яг ижил гарна */}
+                <span className={`mongol-vertical whitespace-pre text-3xl ${fontClass}`}>
+                  {formatMongolForDisplay(opt, fontStyle)}
                 </span>
+                {(showGaligHint || chosen) && galigLabel && (
+                  <span className="text-[11px] font-semibold text-[var(--ink-muted)]">
+                    {galigLabel}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -394,16 +502,18 @@ function SuffixBuilderGame({ fontClass, fontStyle }) {
 
       {chosen && (
         <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs text-[var(--ink-secondary)]">{q.explanation}</p>
+          <div className="space-y-1">
+            <div className={`text-xs font-bold ${chosen === q.correct ? 'text-[var(--accent-jade)]' : 'text-[var(--accent-seal)]'}`}>
+              {chosen === q.correct ? 'Зөв угсарлаа!' : `Зөв нөхцөл: ${q.optionGaligs?.[q.correct] || ''}`}
+            </div>
+            <p className="text-xs text-[var(--ink-secondary)]">{q.explanation}</p>
+          </div>
           <button
             type="button"
-            onClick={() => {
-              setIdx((i) => (i + 1) % items.length);
-              setChosen(null);
-            }}
+            onClick={handleNext}
             className="px-4 py-2 bg-[var(--accent-lapis)] text-white text-xs font-semibold shrink-0 cursor-pointer"
           >
-            Дараагийн бодлого
+            {idx + 1 >= items.length ? 'Дүн харах' : 'Дараагийн бодлого'}
           </button>
         </div>
       )}
@@ -417,13 +527,52 @@ function DevsgerSortGame({ fontClass, fontStyle }) {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
 
-  const item = items[idx % items.length];
+  const item = items[idx] || items[0];
 
   function choose(group) {
     if (picked) return;
     setPicked(group);
     if (group === item.group) setScore((s) => s + 1);
+  }
+
+  function handleNext() {
+    if (idx + 1 >= items.length) {
+      setFinished(true);
+      return;
+    }
+    setIdx((i) => i + 1);
+    setPicked(null);
+  }
+
+  function handleRestart() {
+    setIdx(0);
+    setPicked(null);
+    setScore(0);
+    setFinished(false);
+  }
+
+  if (finished) {
+    return (
+      <div className="mongol-corner-frame border border-[var(--line-hairline)] bg-[var(--bg-surface)] p-8 text-center space-y-4">
+        <Award className="w-10 h-10 mx-auto text-[var(--accent-jade)]" />
+        <h3 className="font-serif-mn text-xl font-bold text-[var(--ink-primary)]">
+          Дэвсгэр үсэг ангилагч амжилттай дууслаа!
+        </h3>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Нийт {items.length} үгээс <strong>{score}</strong> зөв ангиллаа ({Math.round((score / items.length) * 100)}%).
+        </p>
+        <button
+          type="button"
+          onClick={handleRestart}
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-lapis)] text-white text-xs font-semibold cursor-pointer hover:opacity-90"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Дахин тоглох
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -434,11 +583,11 @@ function DevsgerSortGame({ fontClass, fontStyle }) {
             Дэвсгэр үсэг ангилагч (7–8 анги)
           </h3>
           <p className="text-xs text-[var(--ink-muted)]">
-            Өгөгдсөн үгийн төгсгөл аль бүлэгт хамаарахыг хурдан ялгана уу.
+            Өгөгдсөн үгийн төгсгөлийн гийгүүлэгч аль бүлэгт хамаарахыг цээжээр ялгана уу.
           </p>
         </div>
         <div className="text-xs font-bold text-[var(--accent-jade)]">
-          Оноо: {score} · {(idx % items.length) + 1}/{items.length}
+          Оноо: {score} · {idx + 1}/{items.length}
         </div>
       </div>
 
@@ -448,16 +597,18 @@ function DevsgerSortGame({ fontClass, fontStyle }) {
         </div>
         <div className="text-center sm:text-left">
           <div className="text-2xl font-bold text-[var(--ink-primary)]">{item.word}</div>
-          <div className="text-xs text-[var(--ink-muted)] mt-1">
-            Төгсгөлийн гийгүүлэгч: «{item.coda}»
-          </div>
+          {picked && (
+            <div className="text-xs text-[var(--accent-lapis)] font-semibold mt-1">
+              Төгсгөл: «{item.coda}» · {item.resultExample}
+            </div>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
-          { id: 'soft', title: 'Зөөлөн дэвсгэр', sub: 'МАНЛАНГ (м, н, л, нг)' },
-          { id: 'hard', title: 'Хатуу дэвсгэр', sub: 'БАГАРСАД (б, г, р, с, д)' },
+          { id: 'soft', title: 'Зөөлөн дэвсгэр', sub: 'МАНЛАНГ бүлэг' },
+          { id: 'hard', title: 'Хатуу дэвсгэр', sub: 'БАГАРСАД бүлэг' },
           { id: 'non_coda', title: 'Үл дэвсгэрлэх', sub: 'Ардаа эгшиг авна' },
         ].map((btn) => {
           const isCorrect = btn.id === item.group;
@@ -486,13 +637,10 @@ function DevsgerSortGame({ fontClass, fontStyle }) {
           <p className="text-xs text-[var(--ink-secondary)]">{item.explanation}</p>
           <button
             type="button"
-            onClick={() => {
-              setIdx((i) => (i + 1) % items.length);
-              setPicked(null);
-            }}
+            onClick={handleNext}
             className="px-4 py-2 bg-[var(--accent-lapis)] text-white text-xs font-semibold shrink-0 cursor-pointer"
           >
-            Дараагийн үг
+            {idx + 1 >= items.length ? 'Дүн харах' : 'Дараагийн үг'}
           </button>
         </div>
       )}
@@ -506,6 +654,7 @@ function PairMatchGame({ fontClass, fontStyle }) {
   const currentSet = medleData.pairMatchSets[setIdx % medleData.pairMatchSets.length];
   const [selectedCyr, setSelectedCyr] = useState(null);
   const [matched, setMatched] = useState([]);
+  const [attempts, setAttempts] = useState(0);
   const [wrongFlash, setWrongFlash] = useState(null);
 
   const shuffledTrad = useMemo(() => {
@@ -513,8 +662,11 @@ function PairMatchGame({ fontClass, fontStyle }) {
     return arr.sort((a, b) => a.traditional.localeCompare(b.traditional));
   }, [currentSet]);
 
+  const isSetComplete = matched.length === currentSet.pairs.length;
+
   function handleTradClick(pair) {
     if (!selectedCyr || matched.includes(pair.cyrillic)) return;
+    setAttempts((a) => a + 1);
     if (selectedCyr === pair.cyrillic) {
       setMatched((prev) => [...prev, pair.cyrillic]);
       setSelectedCyr(null);
@@ -528,6 +680,7 @@ function PairMatchGame({ fontClass, fontStyle }) {
     setSetIdx(nextIdx);
     setSelectedCyr(null);
     setMatched([]);
+    setAttempts(0);
     setWrongFlash(null);
   }
 
@@ -549,13 +702,29 @@ function PairMatchGame({ fontClass, fontStyle }) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-xs font-semibold cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Өөр багц
+            Өөр багц ({(setIdx % medleData.pairMatchSets.length) + 1}/{medleData.pairMatchSets.length})
           </button>
           <span className="text-xs font-bold text-[var(--accent-jade)]">
             {matched.length} / {currentSet.pairs.length}
           </span>
         </div>
       </div>
+
+      {isSetComplete && (
+        <div className="p-4 border border-[var(--accent-jade)]/50 bg-[var(--accent-jade)]/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--accent-jade)]">
+            <CheckCircle2 className="w-5 h-5" />
+            Багц амжилттай дууслаа! ({attempts} оролдлогоор {currentSet.pairs.length} хос олсон)
+          </div>
+          <button
+            type="button"
+            onClick={() => resetSet((setIdx + 1) % medleData.pairMatchSets.length)}
+            className="px-4 py-1.5 bg-[var(--accent-lapis)] text-white text-xs font-semibold cursor-pointer"
+          >
+            Дараагийн багц
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
@@ -570,7 +739,7 @@ function PairMatchGame({ fontClass, fontStyle }) {
                   type="button"
                   disabled={isDone}
                   onClick={() => setSelectedCyr(p.cyrillic)}
-                  className={`p-3 border text-sm font-bold cursor-pointer transition-colors ${
+                  className={`p-3 border text-sm font-bold cursor-pointer transition-colors flex flex-col items-center gap-0.5 ${
                     isDone
                       ? 'border-[var(--accent-jade)] bg-[var(--accent-jade)]/12 text-[var(--accent-jade)]'
                       : isSel
@@ -578,7 +747,10 @@ function PairMatchGame({ fontClass, fontStyle }) {
                       : 'border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
                   }`}
                 >
-                  {p.cyrillic}
+                  <span>{p.cyrillic}</span>
+                  {isDone && (
+                    <span className="text-[11px] font-medium opacity-85">({p.note})</span>
+                  )}
                 </button>
               );
             })}
@@ -597,7 +769,7 @@ function PairMatchGame({ fontClass, fontStyle }) {
                   type="button"
                   disabled={isDone}
                   onClick={() => handleTradClick(p)}
-                  className={`p-3 border flex flex-col items-center justify-center min-h-[105px] cursor-pointer transition-colors ${
+                  className={`p-3 border flex flex-col items-center justify-center gap-1 min-h-[108px] cursor-pointer transition-colors ${
                     isDone
                       ? 'border-[var(--accent-jade)] bg-[var(--accent-jade)]/12'
                       : isWrong
@@ -608,6 +780,11 @@ function PairMatchGame({ fontClass, fontStyle }) {
                   <span className={`mongol-vertical text-2xl h-20 flex items-center ${fontClass}`}>
                     {formatMongolForDisplay(p.traditional, fontStyle)}
                   </span>
+                  {isDone && (
+                    <span className="text-[10px] font-semibold text-[var(--accent-jade)]">
+                      {p.note}
+                    </span>
+                  )}
                 </button>
               );
             })}

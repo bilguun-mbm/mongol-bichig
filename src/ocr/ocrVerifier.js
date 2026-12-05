@@ -11,6 +11,7 @@ import ocrLexicon from '../data/ocr_lexicon.json' with { type: 'json' };
 import reverseLexicon from '../data/reverse_lexicon.json' with { type: 'json' };
 import { NNBSP, analyzeCyrillicWord } from '../engine/morphology.js';
 import { convertDigitsToArabic, normalizeTraditionalVisual } from '../engine/transliterate.js';
+import { weightedEditDistance } from '../utils/editDistance.js';
 
 const knownTradSet = new Set();
 const knownTradVisualSet = new Set();
@@ -197,28 +198,6 @@ const CYR_CONFUSABLES = new Map([
   ['й', ['и']],
 ]);
 
-function cyrWeightedDist(a, b) {
-  const m = a.length;
-  const n = b.length;
-  if (Math.abs(m - n) > 1) return 99;
-  const dp = Array.from({ length: m + 1 }, () => new Float32Array(n + 1));
-  for (let i = 0; i <= m; i++) dp[i][0] = i;
-  for (let j = 0; j <= n; j++) dp[0][j] = j;
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      const ca = a[i - 1];
-      const cb = b[j - 1];
-      let cost = 0;
-      if (ca !== cb) {
-        const alts = CYR_CONFUSABLES.get(ca);
-        cost = alts && alts.includes(cb) ? 0.35 : 1.0;
-      }
-      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
-    }
-  }
-  return dp[m][n];
-}
-
 function findClosestCyrillicWord(word) {
   const len = word.length;
   if (len < 4) return null;
@@ -230,7 +209,7 @@ function findClosestCyrillicWord(word) {
     for (let i = 0; i < bucket.length; i++) {
       const cand = bucket[i];
       if (cand[0] !== word[0] && !(CYR_CONFUSABLES.get(word[0])?.includes(cand[0]))) continue;
-      const d = cyrWeightedDist(word, cand);
+      const d = weightedEditDistance(word, cand, CYR_CONFUSABLES, 0.35, 1);
       if (d < bestDist) {
         bestDist = d;
         best = cand;

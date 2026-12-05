@@ -7,6 +7,7 @@ import { detectTraditionalHarmony } from '../engine/harmony.js';
 import { normalizeTraditionalVisual } from '../engine/transliterate.js';
 import { computeTheoreticalStrokeSpec } from './onnxEngine.js';
 import { isValidMongolianCyrillicWord, verifyAndDeGaligOcr } from './ocrVerifier.js';
+import { weightedEditDistance } from '../utils/editDistance.js';
 
 const canonicalByVisual = new Map();
 const canonicalExactSet = new Set();
@@ -548,33 +549,6 @@ const CYR_OCR_FIX_RULES = [
   [/хөрдөг/gi, 'хүрдэг'],
 ];
 
-function weightedVisualDistance(aChars, bChars) {
-  const m = aChars.length;
-  const n = bChars.length;
-  if (Math.abs(m - n) > 2) return 99;
-  const dp = Array.from({ length: m + 1 }, () => new Float32Array(n + 1));
-  for (let i = 0; i <= m; i++) dp[i][0] = i;
-  for (let j = 0; j <= n; j++) dp[0][j] = j;
-
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      const ca = aChars[i - 1];
-      const cb = bChars[j - 1];
-      let subCost = 0;
-      if (ca !== cb) {
-        const alts = CONFUSABLE_MAP.get(ca);
-        subCost = alts && alts.includes(cb) ? 0.35 : 1.0;
-      }
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + subCost
-      );
-    }
-  }
-  return dp[m][n];
-}
-
 function findBestVisualLexiconMatch(rootTrad, strokeSpec = null) {
   const chars = [...rootTrad];
   const len = chars.length;
@@ -592,7 +566,7 @@ function findBestVisualLexiconMatch(rootTrad, strokeSpec = null) {
       if (candChars[0] !== chars[0] && !(CONFUSABLE_MAP.get(chars[0])?.includes(candChars[0]))) {
         continue;
       }
-      const dist = weightedVisualDistance(chars, candChars);
+      const dist = weightedEditDistance(chars, candChars, CONFUSABLE_MAP, 0.35, 2);
       if (dist > 0.95) continue;
       let penalty = dist;
       if (strokeSpec && cand.spec) {

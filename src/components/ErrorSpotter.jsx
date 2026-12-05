@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Award, CheckCircle2, Flame, RotateCcw, XCircle } from 'lucide-react';
 import quizData from '../data/quiz.json' with { type: 'json' };
+import { traditionalToGalig } from '../engine/transliterate.js';
 import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const CATEGORIES = [
@@ -169,20 +170,25 @@ export default function ErrorSpotter({ fontStyle }) {
                   onClick={() => handleAnswer(idx)}
                   className={`p-5 transition-colors cursor-pointer flex flex-col items-center justify-center gap-3 min-h-[160px] ${cardStyle}`}
                 >
-                  <div className={`mongol-vertical text-3xl py-2 ${fontClass}`}>
+                  <div className={`mongol-vertical whitespace-pre text-3xl py-2 ${fontClass}`}>
                     {formatMongolForDisplay(opt.text, fontStyle)}
                   </div>
                   {answered && (
-                    <div className="flex items-center gap-1.5 text-xs font-bold">
-                      {opt.isCorrect ? (
-                        <span className="text-[var(--accent-jade)] inline-flex items-center gap-1">
-                          <CheckCircle2 className="w-4 h-4" /> Зөв
-                        </span>
-                      ) : (
-                        <span className="text-[var(--accent-seal)] inline-flex items-center gap-1">
-                          <XCircle className="w-4 h-4" /> {opt.note}
-                        </span>
-                      )}
+                    <div className="flex flex-col items-center gap-1 text-xs">
+                      <span className="text-[11px] text-[var(--ink-muted)]">
+                        {traditionalToGalig(opt.text)}
+                      </span>
+                      <div className="flex items-center gap-1.5 font-bold">
+                        {opt.isCorrect ? (
+                          <span className="text-[var(--accent-jade)] inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-4 h-4" /> Зөв
+                          </span>
+                        ) : (
+                          <span className="text-[var(--accent-seal)] inline-flex items-center gap-1">
+                            <XCircle className="w-4 h-4" /> {opt.note}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   )}
                 </button>
