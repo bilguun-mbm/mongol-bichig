@@ -1,5 +1,6 @@
 import irregulars from '../data/irregulars.json' with { type: 'json' };
 import dictionary from '../data/dictionary.json' with { type: 'json' };
+import ocrLexicon from '../data/ocr_lexicon.json' with { type: 'json' };
 import { NNBSP, translateText } from '../engine/morphology.js';
 import { normalizeTraditionalVisual } from '../engine/transliterate.js';
 
@@ -29,6 +30,10 @@ for (const item of dictionary.words) {
   if (item.obliqueTraditional) {
     registerCanonical(item.obliqueTraditional, item.harmony, item.meaning);
   }
+}
+
+for (const word of ocrLexicon) {
+  registerCanonical(word, 'толь', 'Корпус толь бичгийн үг');
 }
 
 // Цэг болон дүрсийн хувьд ойролцоо үсгүүдийн залруулах хослол (ж: ᠭ↔ᠬ, ᠨ↔ᠠ/ᠡ, ᠱ↔ᠰ, ᠰ↔ᠬ, ᠯ↔ᠬ, ᠭ↔ᠩ, ᠳ↔ᠲ)
@@ -122,9 +127,15 @@ export function normalizeMongolianUnicode(text) {
     out = out.replace(regex, replacement);
   }
 
-  // Давхардсан FVS хасах, салсан нөхцөлийн өмнөх жирийн зайг NNBSP (U+202F) болгох
+  // Тунгаамал (U+1888/U+1889), давхардсан FVS, болон MVS/зайтай нөхцөлийг NNBSP (U+202F) болгох
   out = out
+    .replace(/\u1888/g, '\u182C')
+    .replace(/\u1889/g, '\u182D')
     .replace(/([\u180B-\u180D\u180F]){2,}/g, '$1')
+    .replace(
+      /\u180E(?=(?:ᠤᠨ|ᠦᠨ|ᠶᠢᠨ|ᠢᠨ|ᠤ|ᠦ|ᠢ|ᠶᠢ|ᠳᠤ|ᠳᠦ|ᠲᠤ|ᠲᠦ|ᠠᠴᠠ|ᠡᠴᠡ|ᠪᠠᠷ|ᠪᠡᠷ|ᠢᠶᠠᠷ|ᠢᠶᠡᠷ|ᠲᠠᠢ|ᠲᠡᠢ|ᠪᠠᠨ|ᠪᠡᠨ|ᠢᠶᠠᠨ|ᠢᠶᠡᠨ|ᠤᠳ|ᠦᠳ|ᠨᠤᠭᠤᠳ|ᠨᠦᠭᠦᠳ|ᠬᠢ|ᠨᠢ|ᠮᠢᠨᠢ|ᠴᠢᠨᠢ|ᠴᠤ|ᠴᠦ)(?:[\u180E\u202F]|$))/g,
+      NNBSP
+    )
     .replace(
       / (\u1824\u1828|\u1826\u1828|\u1836\u1822\u1828|\u1822\u1828|\u1824|\u1826|\u1833\u1824|\u1833\u1826|\u1832\u1824|\u1832\u1826|\u1820\u1834\u1820|\u1821\u1834\u1821|\u1832\u1820\u1822|\u1832\u1821\u1822|\u1824\u1833|\u1826\u1833|\u1828\u1822)(?=[ \u1802\u1803\n\r]|$)/g,
       `${NNBSP}$1`
@@ -157,6 +168,11 @@ export function postprocessMongolianText(rawTradText) {
     const sub = core.split(NNBSP);
     const rootPart = sub[0];
     const suffixTail = sub.length > 1 ? NNBSP + sub.slice(1).join(NNBSP) : '';
+
+    if (canonicalExactSet.has(rootPart)) {
+      fixedParts.push(part);
+      continue;
+    }
 
     const vk = normalizeTraditionalVisual(rootPart);
     const exactOrVisual = canonicalByVisual.get(vk);

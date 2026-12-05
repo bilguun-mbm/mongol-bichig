@@ -11,6 +11,7 @@ import {
 import { traditionalToGalig } from '../src/engine/transliterate.js';
 import { normalizeMongolianUnicode, postprocessMongolianText } from '../src/ocr/postprocess.js';
 import { decodeCtcLogits } from '../src/ocr/onnxEngine.js';
+import { formatMongolForDisplay } from '../src/utils/fontClass.js';
 
 let passed = 0;
 
@@ -173,6 +174,20 @@ check('Galig transliteration, digit conversion & Kimo test sentence', () => {
   assert.equal(translateText('ᠰᠤᠷᠤᠭᠴᠢᠳ', 'trad-to-cyr').outputText, 'сурагчид');
   assert.equal(translateText('ᠪᠠᠶᠢᠭᠠᠯᠢ', 'trad-to-cyr').outputText, 'байгаль');
   assert.equal(translateText(`ᠨᠣᠮ${NNBSP}ᠳᠤ`, 'trad-to-cyr').outputText, 'номд');
+
+  // Gege + Tugstugi өргөтгөсөн толины нарийвчлал ба Дашцэдэн дэлгэцийн хөрвүүлэлт
+  assert.equal(translateText('хүн', 'cyr-to-trad').outputText, 'ᠬᠦᠮᠦᠨ');
+  assert.equal(translateText('хүний', 'cyr-to-trad').outputText, `ᠬᠦᠮᠦᠨ${NNBSP}ᠦ`);
+  assert.equal(translateText('хүнтэй', 'cyr-to-trad').outputText, `ᠬᠦᠮᠦᠨ${NNBSP}ᠲᠡᠢ`);
+  assert.equal(translateText('хүлээх', 'cyr-to-trad').outputText, 'ᠬᠦᠯᠢᠶᠡᠬᠦ');
+  assert.equal(translateText('хөх', 'cyr-to-trad').outputText, 'ᠬᠥᠬᠡ');
+  assert.equal(translateText('хүрэх', 'cyr-to-trad').outputText, 'ᠬᠦᠷᠬᠦ');
+  assert.equal(translateText('хүүхэд', 'cyr-to-trad').outputText, 'ᠬᠡᠦᠬᠡᠳ');
+  assert.equal(translateText('хүч', 'cyr-to-trad').outputText, 'ᠬᠦᠴᠦ');
+  assert.equal(translateText('монгол', 'cyr-to-trad').outputText, 'ᠮᠣᠩᠭᠤᠯ');
+  assert.equal(translateText('ᢈᠦᠮᠦᠨ ᢈᠥᢈᠡ', 'trad-to-cyr').outputText, 'хүн хөх');
+  assert.equal(formatMongolForDisplay('ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ', 'dashtseden'), 'ᢈᠦᠮᠦᠨ ᢉᠡᠷ ᠮᠣᠩᠭᠤᠯ');
+  assert.equal(formatMongolForDisplay('ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ', 'print'), 'ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ');
 });
 
 // 6b. Олон өгүүлбэр ба цогцолбор (Paragraph + Mongolian punctuation)
@@ -236,6 +251,8 @@ check('LiquidGlassOrb removed', () => {
 check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   const charset = JSON.parse(fs.readFileSync(path.resolve('public/models/charset.json'), 'utf8'));
   assert.equal(charset[0], '<blank>');
+  assert.equal(charset[1], ' ');
+  assert.equal(charset.length, 160);
   assert.ok(charset.includes('\u1820') && charset.includes('\u202F') && charset.includes('\u180E'));
 
   // Menksoft PUA -> Unicode U+1800..U+18AF

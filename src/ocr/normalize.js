@@ -1,10 +1,10 @@
 /**
  * 3-р шат: Чиглэл ба контраст жигдрүүлэлт (Orientation Normalization)
  * Босоо монгол бичгийн багана бүрийг цагийн зүүний эсрэг 90° (-90°) эргүүлж,
- * цэг ба жижиг зураасыг алдахгүй 64px өндөртэй цэвэр хэвтээ CRNN оролт болгоно.
+ * tugstugi/image2bichig CRNN загварын оролттой яг ижил 32px өндөр, [0.0, 1.0] хэвтээ оролт болгоно.
  */
 
-const TARGET_HEIGHT = 64;
+const TARGET_HEIGHT = 32;
 
 /**
  * Багана бүрийн дүрсийг 90° цагийн зүүний эсрэг эргүүлж:
@@ -54,7 +54,7 @@ export function normalizeColumnOrientations(normGray, imgWidth, imgHeight, colum
         outImg.data[dIdx + 2] = lum;
         outImg.data[dIdx + 3] = 255;
 
-        if (lum < 228) {
+        if (lum < 235) {
           if (nx < inkMinX) inkMinX = nx;
           if (nx > inkMaxX) inkMaxX = nx;
           if (ny < inkMinY) inkMinY = ny;
@@ -77,15 +77,14 @@ export function normalizeColumnOrientations(normGray, imgWidth, imgHeight, colum
     const inkW = inkMaxX - inkMinX + 1;
     const inkH = inkMaxY - inkMinY + 1;
 
-    // 20%-ийн жигд цагаан зай (синтетик өгөгдөлтэй яг ижил пропорцтой, цэгийг ирмэгт наахгүй)
-    const padX = Math.max(6, Math.round(inkH * 0.2));
-    const padY = Math.max(4, Math.round(inkH * 0.2));
+    const padX = Math.max(4, Math.round(inkH * 0.12));
+    const padY = Math.max(2, Math.round(inkH * 0.08));
 
     const paddedW = inkW + padX * 2;
     const paddedH = inkH + padY * 2;
 
-    const scaledW = Math.max(48, Math.round((paddedW / Math.max(1, paddedH)) * TARGET_HEIGHT));
-    const targetW = Math.min(1536, Math.ceil(scaledW / 4) * 4);
+    const scaledW = Math.max(32, Math.round((paddedW / Math.max(1, paddedH)) * TARGET_HEIGHT));
+    const targetW = Math.min(1536, Math.max(32, Math.ceil(scaledW / 4) * 4));
 
     const tCanvas = document.createElement('canvas');
     tCanvas.width = targetW;
@@ -103,15 +102,12 @@ export function normalizeColumnOrientations(normGray, imgWidth, imgHeight, colum
     tCtx.imageSmoothingQuality = 'high';
     tCtx.drawImage(canvas, inkMinX, inkMinY, inkW, inkH, drawXPad, drawYPad, drawInkW, drawInkH);
 
-    // Дэвсгэрийг цэвэр цагаан (255), бэхийг тод хар (~15) болгон контраст жигдрүүлэлт хийнэ
+    // tugstugi/image2bichig загварын яг ижил [0.0, 1.0] муж (цагаан дэвсгэр ~ 1.0, хар бэх ~ 0.0)
     const tData = tCtx.getImageData(0, 0, targetW, TARGET_HEIGHT).data;
     const tensorData = new Float32Array(TARGET_HEIGHT * targetW);
-    const low = Math.min(minLum + 10, 120);
-    const span = Math.max(40, 240 - low);
     for (let i = 0; i < tensorData.length; i++) {
       const raw = tData[i * 4];
-      const stretched = raw >= 240 ? 255 : Math.max(0, Math.min(255, ((raw - low) / span) * 255));
-      tensorData[i] = (stretched / 127.5) - 1.0;
+      tensorData[i] = raw >= 242 ? 1.0 : raw / 255.0;
     }
 
     normalizedColumns.push({
