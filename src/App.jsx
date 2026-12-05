@@ -3,12 +3,12 @@ import { flushSync } from 'react-dom';
 import Header from './components/Header.jsx';
 import Translator from './components/Translator.jsx';
 import OcrReader from './components/OcrReader.jsx';
+import ReadingTrainer from './components/ReadingTrainer.jsx';
+import CurriculumGames from './components/CurriculumGames.jsx';
 import DevsgerGrammar from './components/DevsgerGrammar.jsx';
 import LetterLab from './components/LetterLab.jsx';
 import SyllableMatrix from './components/SyllableMatrix.jsx';
-import ErrorSpotter from './components/ErrorSpotter.jsx';
 import DictionaryView from './components/DictionaryView.jsx';
-import LiquidGlassOrb from './components/LiquidGlassOrb.jsx';
 import { AlkhanKheeStrip, UlziiDivider } from './components/TraditionalPatternsSVG.jsx';
 
 export default function App() {
@@ -86,10 +86,8 @@ export default function App() {
     setActiveTab('translator');
   }
 
-  const wordCount = inputText.trim() ? inputText.trim().split(/[ \t\r\n]+/).length : 0;
-
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-200 overflow-x-clip">
       {fallbackRadial && (
         <div
           className="fixed inset-0 z-[9999] pointer-events-none radial-fallback-overlay"
@@ -127,6 +125,13 @@ export default function App() {
             onSendToTranslator={handleSendToTranslator}
           />
         )}
+        {activeTab === 'reading' && <ReadingTrainer fontStyle={fontStyle} />}
+        {activeTab === 'curriculum' && (
+          <CurriculumGames
+            fontStyle={fontStyle}
+            onSendToTranslator={handleSendToTranslator}
+          />
+        )}
         {activeTab === 'devsger' && (
           <DevsgerGrammar
             fontStyle={fontStyle}
@@ -135,7 +140,6 @@ export default function App() {
         )}
         {activeTab === 'letters' && <LetterLab fontStyle={fontStyle} />}
         {activeTab === 'syllables' && <SyllableMatrix fontStyle={fontStyle} />}
-        {activeTab === 'quiz' && <ErrorSpotter fontStyle={fontStyle} />}
         {activeTab === 'dictionary' && (
           <DictionaryView
             fontStyle={fontStyle}
@@ -144,21 +148,12 @@ export default function App() {
         )}
       </main>
 
-      <LiquidGlassOrb
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        fontStyle={fontStyle}
-        onChangeFontStyle={setFontStyle}
-        onOpenOcr={() => setActiveTab('ocr')}
-        wordCount={wordCount}
-      />
-
       <footer className="mt-10 bg-[var(--bg-surface)] border-t border-[var(--line-hairline)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
           <UlziiDivider label="Монгол өв соёл — Үндэсний бичиг" />
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
             <p>
-              Кирилл болон Үндэсний бичгийн хөрвүүлэгч, дэвсгэр үсгийн зүй ба зураг таних цахим талбар.
+              Кирилл болон Үндэсний бичгийн хөрвүүлэгч, Medle сургалт, хурдан уншлага ба зураг таних цахим талбар.
             </p>
             <p className="mongol-inline text-sm text-[var(--ink-secondary)]">
               ᠮᠣᠩᠭᠣᠯ ᠦᠨᠳᠦᠰᠦᠨ ᠦ ᠪᠢᠴᠢᠭ

@@ -2,25 +2,33 @@ import React from 'react';
 import {
   BookOpen,
   BookMarked,
-  CheckSquare,
   Feather,
+  GraduationCap,
   Grid3X3,
   Languages,
   ScanText,
   Sparkles,
+  Timer,
 } from 'lucide-react';
 import { AlkhanKheeStrip } from './TraditionalPatternsSVG.jsx';
 import SunMoonLogo from './SunMoonLogo.jsx';
-import FlowingNav from './FlowingNav.jsx';
+import WaterFlowTabs from './WaterFlowTabs.jsx';
 
 const NAV_ITEMS = [
   { id: 'translator', label: 'Орчуулагч', icon: Languages },
   { id: 'ocr', label: 'Зураг унших', icon: ScanText },
+  { id: 'reading', label: 'Уншлага', icon: Timer },
+  { id: 'curriculum', label: 'Сурах бичиг', icon: GraduationCap },
   { id: 'devsger', label: 'Дэвсгэр үсэг', icon: BookMarked },
   { id: 'letters', label: 'Үсэг судлал', icon: Feather },
   { id: 'syllables', label: 'Үеийн хүснэгт', icon: Grid3X3 },
-  { id: 'quiz', label: 'Дасгал ажил', icon: CheckSquare },
   { id: 'dictionary', label: 'Толь бичиг', icon: BookOpen },
+];
+
+const FONT_STYLE_ITEMS = [
+  { id: 'print', label: 'Хэвлэмэл' },
+  { id: 'classic', label: 'Сонгодог' },
+  { id: 'brush', label: 'Бийр', icon: Sparkles },
 ];
 
 export default function Header({
@@ -53,43 +61,35 @@ export default function Header({
                 </span>
               </div>
               <p className="text-xs text-[var(--ink-muted)]">
-                Үндэсний бичгийн орчуулагч, дэвсгэр үсгийн зүй ба зураг танигч
+                Үндэсний бичгийн орчуулагч, сурах бичиг, уншлага ба зураг танигч
               </p>
             </button>
           </div>
 
-          {/* 3 Фонтын сонголт: Хэвлэмэл / Сонгодог / Бийрийн бичлэг */}
-          <div className="flex items-center border border-[var(--line-hairline)] bg-[var(--bg-surface)] divide-x divide-[var(--line-hairline)]">
-            <span className="text-[11px] font-medium text-[var(--ink-muted)] px-2.5 hidden md:inline">
-              Бичгийн хэв
+          {/* Бичгийн хэв — Ус шиг урсах таб */}
+          <div className="flex items-center gap-2 border border-[var(--line-hairline)] bg-[var(--bg-surface)] pl-3 pr-1 py-0.5 rounded-full">
+            <span className="text-[11px] font-medium text-[var(--ink-muted)] hidden md:inline">
+              Бичгийн хэв:
             </span>
-            {[
-              { id: 'print', label: 'Хэвлэмэл' },
-              { id: 'classic', label: 'Сонгодог' },
-              { id: 'brush', label: 'Бийр', icon: true },
-            ].map((item) => {
-              const active = fontStyle === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onToggleFontStyle(item.id)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[var(--accent-lapis)] text-white'
-                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-                  }`}
-                >
-                  {item.icon && <Sparkles className="w-3 h-3" />}
-                  {item.label}
-                </button>
-              );
-            })}
+            <WaterFlowTabs
+              items={FONT_STYLE_ITEMS}
+              activeId={fontStyle}
+              onSelect={onToggleFontStyle}
+              size="sm"
+              ariaLabel="Бичгийн хэв сонгох"
+            />
           </div>
         </div>
 
-        {/* Ус шиг урсах цэс */}
-        <FlowingNav items={NAV_ITEMS} activeId={activeTab} onSelect={onChangeTab} />
+        {/* Үндсэн цэс — Ус шиг урсах таб (зузаан зураасгүй) */}
+        <div className="border-t border-[var(--line-hairline)]">
+          <WaterFlowTabs
+            items={NAV_ITEMS}
+            activeId={activeTab}
+            onSelect={onChangeTab}
+            ariaLabel="Үндсэн цэс"
+          />
+        </div>
       </div>
     </header>
   );

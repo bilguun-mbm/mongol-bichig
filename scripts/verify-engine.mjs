@@ -140,6 +140,32 @@ check('Devsger useg grammar data', () => {
   assert.ok(grammarRules.devsgerUseg.nonCodaRule.letters.length >= 6);
 });
 
+// 6d. Уншлагын 65 ялгаатай эх ба Medle 6-12 сурах бичиг
+check('Reading passages (65 unique) & Medle curriculum (Grades 6-12)', () => {
+  const passages = JSON.parse(fs.readFileSync(path.resolve('src/data/reading_passages.json'), 'utf8'));
+  assert.ok(passages.length >= 60, `Expected >= 60 passages, got ${passages.length}`);
+  const uniqueTexts = new Set(passages.map((p) => p.cyrillic));
+  const uniqueTitles = new Set(passages.map((p) => p.title));
+  assert.equal(uniqueTexts.size, passages.length, 'Passages must be distinct');
+  assert.equal(uniqueTitles.size, passages.length, 'Passage titles must be distinct');
+  for (const p of passages) {
+    assert.ok(p.traditional && p.traditional.length > 0, `Missing traditional text for ${p.id}`);
+  }
+
+  const medle = JSON.parse(fs.readFileSync(path.resolve('src/data/medle_curriculum.json'), 'utf8'));
+  assert.equal(medle.grades.length, 7);
+  assert.ok(medle.grades.some((g) => g.url === 'https://medle.mn/textbook/7/359'));
+  assert.ok(medle.toothCountingItems.length >= 10);
+  assert.ok(medle.suffixBuilderItems.length >= 8);
+  assert.ok(medle.devsgerSortItems.length >= 10);
+  assert.ok(medle.pairMatchSets.length >= 2);
+});
+
+// 6e. LiquidGlassOrb устгагдсан эсэх
+check('LiquidGlassOrb removed', () => {
+  assert.equal(fs.existsSync(path.resolve('src/components/LiquidGlassOrb.jsx')), false);
+});
+
 // 7. Zero-English UI шалгалт (хэрэглэгчийн хүссэн Perspo. логоноос бусад)
 check('Zero-English UI check in components and index.html', () => {
   const uiFiles = [

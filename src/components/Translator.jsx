@@ -3,6 +3,7 @@ import { ArrowLeftRight, Check, Copy, Eraser, Keyboard, Sparkles } from 'lucide-
 import { translateText } from '../engine/morphology.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
 import { UlziiDivider } from './TraditionalPatternsSVG.jsx';
+import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 
 const QUICK_EXAMPLES = [
   { group: 'Уламжлалт', items: ['дээл', 'түүх', 'уул', 'хаан', 'нүүр', 'сүү', 'баатар', 'ерөөл'] },
@@ -109,9 +110,10 @@ export default function Translator({
 
   return (
     <div className="space-y-6">
-      {/* Сонгодог удирдлагын зурвас (Нэгдмэл хуудасны загвар) */}
-      <div className="border-y border-[var(--line-hairline)] bg-[var(--bg-surface)] px-4 sm:px-5 py-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Сонгодог удирдлагын зурвас (Уян чирэгддэг ус шиг хөдөлгөөнтэй) */}
+      <ElasticWaterSurface className="border-y border-[var(--line-hairline)] bg-[var(--bg-surface)] px-4 sm:px-5 py-4">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center border border-[var(--line-hairline)] bg-[var(--bg-canvas)] divide-x divide-[var(--line-hairline)]">
             <button
               type="button"
@@ -186,10 +188,12 @@ export default function Translator({
             </div>
           ))}
         </div>
-      </div>
+        </div>
+      </ElasticWaterSurface>
 
       {/* Сонгодог хоёр хуудас шиг залгагдсан талбар (Ирмэггүй нэгдмэл хүрээ) */}
-      <div className="mongol-corner-frame grid grid-cols-1 lg:grid-cols-12 border border-[var(--line-hairline)] bg-[var(--bg-surface)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--line-hairline)]">
+      <ElasticWaterSurface className="mongol-corner-frame border border-[var(--line-hairline)] bg-[var(--bg-surface)]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--line-hairline)]">
         {/* Оролтын талбар */}
         <div className="lg:col-span-6 flex flex-col">
           <div className="px-4 py-2.5 border-b border-[var(--line-hairline)] bg-[var(--bg-subtle)]/40 flex items-center justify-between gap-2">
@@ -329,6 +333,7 @@ export default function Translator({
           </div>
         </div>
       </div>
+      </ElasticWaterSurface>
 
       <UlziiDivider label="Үгийн бүтцийн задлал" />
 

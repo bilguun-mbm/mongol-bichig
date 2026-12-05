@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Info, Sparkles } from 'lucide-react';
 import grammarRules from '../data/grammar_rules.json' with { type: 'json' };
 import { analyzeCyrillicWord } from '../engine/morphology.js';
+import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 
 const SOFT_SET = new Set(['н', 'м', 'л', 'нг']);
 const HARD_SET = new Set(['б', 'в', 'г', 'р', 'с', 'д']);
@@ -85,7 +86,7 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
   return (
     <div className="space-y-8">
       {/* Сонгодог гарчиг ба тайлбар */}
-      <section className="mongol-corner-frame border-y border-[var(--line-hairline)] py-6 px-4 sm:px-6 bg-[var(--bg-surface)]">
+      <ElasticWaterSurface className="mongol-corner-frame border-y border-[var(--line-hairline)] py-6 px-4 sm:px-6 bg-[var(--bg-surface)]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
             <div className="inline-flex items-center gap-2 text-xs font-bold tracking-wider text-[var(--accent-gold)] uppercase">
@@ -114,7 +115,7 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
             </div>
           </div>
         </div>
-      </section>
+      </ElasticWaterSurface>
 
       {/* Шууд шалгагч */}
       <section className="border-b border-[var(--line-hairline)] pb-7 space-y-4">
