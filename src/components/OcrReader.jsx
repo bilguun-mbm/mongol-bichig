@@ -2,17 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
+  Cpu,
   Eye,
   FileImage,
+  FolderUp,
+  RotateCcw,
   ScanText,
   Upload,
 } from 'lucide-react';
 import {
   OCR_FONT_PROFILES,
   generateSampleOcrDataUrl,
-  recognizeTraditionalImage,
-} from '../engine/ocr.js';
+  loadOnnxModelFromFile,
+  runMongolianOcrPipeline,
+  tryLoadDefaultOnnxModel,
+} from '../ocr/pipeline.js';
+import { translateText } from '../engine/morphology.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 
@@ -20,12 +28,32 @@ const SAMPLE_COLUMNS = ['ᠮᠣᠩᠭᠣᠯ ᠤᠯᠤᠰ ᠤᠨ', 'ᠲᠡᠦ�
 
 export default function OcrReader({ fontStyle, onSendToTranslator }) {
   const fileInputRef = useRef(null);
+  const onnxInputRef = useRef(null);
   const overlayCanvasRef = useRef(null);
+
   const [previewUrl, setPreviewUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [ocrResult, setOcrResult] = useState(null);
+  const [editableTrad, setEditableTrad] = useState('');
+  const [copiedUnicode, setCopiedUnicode] = useState(false);
+
   const [dragActive, setDragActive] = useState(false);
-  const [showOverlay, setShowOverlay] = useState(true);
+  const [showColBoxes, setShowColBoxes] = useState(true);
+  const [showStrokeDetails, setShowStrokeDetails] = useState(false);
+  const [showRotatedStrips, setShowRotatedStrips] = useState(true);
+
+  const [onnxModel, setOnnxModel] = useState(null);
+  const [modelStatusMsg, setModelStatusMsg] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    tryLoadDefaultOnnxModel().then((m) => {
+      if (mounted && m) setOnnxModel(m);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const fontClass =
     fontStyle === 'brush'
@@ -34,7 +62,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
       ? 'mongol-font-classic'
       : 'mongol-font-print';
 
-  async function processImageSrc(srcUrl) {
+  async function processImageSrc(srcUrl, customModel = onnxModel) {
     setPreviewUrl(srcUrl);
     setLoading(true);
     setOcrResult(null);
@@ -47,8 +75,11 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
         img.onerror = reject;
         img.src = srcUrl;
       });
-      const res = await recognizeTraditionalImage(img);
+      const res = await runMongolianOcrPipeline(img, { onnxModel: customModel });
       setOcrResult(res);
+      if (res.ok) {
+        setEditableTrad(res.traditionalText || '');
+      }
     } catch {
       setOcrResult({
         ok: false,
@@ -60,47 +91,68 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
     }
   }
 
-  // Бүтцийн задлал (Нуруу, Шүд, Гэдэс/O, Цэг) давхар зурж харуулах
+  // Харааны хяналтын зураас (Босоо баганууд 1..N, Хэвтээ гарчиг, Шүд/Гэдэс O/Цэг)
   useEffect(() => {
     const canvas = overlayCanvasRef.current;
-    if (!canvas || !ocrResult?.ok || !ocrResult.imageDimensions || !showOverlay) return;
+    if (!canvas || !ocrResult?.ok || !ocrResult.imageDimensions) return;
     const { width, height } = ocrResult.imageDimensions;
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, width, height);
 
-    for (const mw of ocrResult.matchedWords) {
-      const { x, y, w, h } = mw.box;
-      ctx.strokeStyle = 'rgba(27, 73, 126, 0.55)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, y, w, h);
-
-      // Гол нуруу
-      ctx.strokeStyle = 'rgba(184, 122, 20, 0.65)';
-      ctx.beginPath();
-      ctx.moveTo(mw.spineX, y);
-      ctx.lineTo(mw.spineX, y + h);
-      ctx.stroke();
-
-      // Илрүүлсэн гэдэс (O)
-      ctx.strokeStyle = '#0D6E52';
-      ctx.lineWidth = 1.6;
-      for (const lp of mw.loops) {
-        ctx.beginPath();
-        ctx.arc(lp.x, lp.y, 4, 0, Math.PI * 2);
-        ctx.stroke();
+    if (showColBoxes) {
+      // Хэвтээ гарчиг (жишээ: дээд Кирилл гарчиг) — тасархай улаан хүрээ
+      ctx.save();
+      ctx.strokeStyle = '#DC2626';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      for (const hr of ocrResult.horizontalRegions || []) {
+        ctx.strokeRect(hr.x, hr.y, hr.w, hr.h);
       }
+      ctx.restore();
 
-      // Цэгүүд
-      ctx.fillStyle = '#A91D1D';
-      for (const dt of mw.dots) {
-        ctx.beginPath();
-        ctx.arc(dt.x, dt.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+      // Босоо баганууд зүүнээс баруун дугаарлалттай (1..N)
+      ctx.font = 'bold 12px sans-serif';
+      for (const col of ocrResult.columns || []) {
+        ctx.strokeStyle = 'rgba(27, 73, 126, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(col.x, col.y, col.w, col.h);
+
+        // Дугаарын шошго
+        ctx.fillStyle = '#1B497E';
+        ctx.fillRect(col.x, Math.max(0, col.y - 16), 20, 15);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(String(col.columnIndex), col.x + 4, Math.max(11, col.y - 4));
       }
     }
-  }, [ocrResult, showOverlay]);
+
+    if (showStrokeDetails) {
+      for (const mw of ocrResult.matchedWords || []) {
+        ctx.strokeStyle = 'rgba(184, 122, 20, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(mw.spineX, mw.box.y);
+        ctx.lineTo(mw.spineX, mw.box.y + mw.box.h);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0D6E52';
+        ctx.lineWidth = 1.6;
+        for (const lp of mw.loops || []) {
+          ctx.beginPath();
+          ctx.arc(lp.x, lp.y, 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#A91D1D';
+        for (const dt of mw.dots || []) {
+          ctx.beginPath();
+          ctx.arc(dt.x, dt.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }, [ocrResult, showColBoxes, showStrokeDetails]);
 
   function handleFileChange(file) {
     if (!file) return;
@@ -113,25 +165,54 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
     reader.readAsDataURL(file);
   }
 
+  async function handleLoadOnnxFile(file) {
+    if (!file) return;
+    setModelStatusMsg('ONNX загвар ачаалж байна...');
+    try {
+      const loaded = await loadOnnxModelFromFile(file);
+      setOnnxModel(loaded);
+      setModelStatusMsg(`Загвар идэвхжлээ: ${loaded.modelName}`);
+      if (previewUrl) {
+        processImageSrc(previewUrl, loaded);
+      }
+    } catch {
+      setModelStatusMsg('ONNX загвар уншихад алдаа гарлаа.');
+    }
+  }
+
   function handleSample(mode, blurPx = 0) {
     const dataUrl = generateSampleOcrDataUrl(SAMPLE_COLUMNS, mode, blurPx);
     processImageSrc(dataUrl);
   }
 
+  async function handleCopyUnicode() {
+    if (!editableTrad) return;
+    try {
+      await navigator.clipboard.writeText(editableTrad);
+      setCopiedUnicode(true);
+      setTimeout(() => setCopiedUnicode(false), 1800);
+    } catch {
+      // Алгасна
+    }
+  }
+
+  const liveCyrillic = editableTrad ? translateText(editableTrad, 'trad-to-cyr').outputText : '';
+
   return (
-    <div className="space-y-7">
-      <ElasticWaterSurface className="mongol-corner-frame border-y border-[var(--line-hairline)] bg-[var(--bg-surface)] py-5 px-4 sm:px-6">
+    <div className="space-y-6">
+      {/* 5 шатлалт локал хөдөлгүүрийн танилцуулга ба ONNX загвар ачаалагч */}
+      <ElasticWaterSurface className="mongol-corner-frame border-y border-[var(--line-hairline)] bg-[var(--bg-surface)] py-5 px-4 sm:px-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-bold text-[var(--accent-lapis)]">
               <ScanText className="w-4 h-4" />
-              Шүд, Гэдэс (O), Шилбэ, Цэг шинжилгээт зураг уншигч
+              100% Дотоод боловсруулалт (Cloud API-гүй · ONNX Runtime Web бэлэн)
             </div>
             <h2 className="font-serif-mn text-xl sm:text-2xl font-bold text-[var(--ink-primary)]">
-              Үндэсний бичгийн зураг уншигч ба кирилл хөрвүүлэлт
+              Үндэсний бичгийн зураг уншигч (5 шатлалт OCR)
             </h2>
             <p className="text-xs sm:text-sm text-[var(--ink-secondary)]">
-              Үгийн нуруу, шүдний тоо, битүү гэдэс (о/у/ө/ү/б), шилбэ болон цэгийг тоолон 3 хэвлэмэл фонтыг танина. Бүрсгэр эсвэл уран бичлэгийн дэмжигдээгүй фонт бол тус бүрд нь анхааруулна.
+              Адаптив босго (хар ба цэнхэр бичиг), налуу тэгшлэлт, хэвтээ гарчиг салгагч, босоо багана хуваалт, 90° эргүүлэлт болон ONNX CRNN / бүтцийн танилтаар Юникод руу буулгана.
             </p>
           </div>
 
@@ -148,10 +229,10 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
             ))}
             <button
               type="button"
-              onClick={() => handleSample('unsupported_calligraphy', 0)}
-              className="px-3 py-1.5 text-xs font-medium border border-[var(--accent-gold)]/55 bg-[var(--bg-canvas)] text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/10 cursor-pointer transition-colors"
+              onClick={() => handleSample('blue_mixed', 0)}
+              className="px-3 py-1.5 text-xs font-medium border border-[var(--accent-lapis)]/50 bg-[var(--bg-canvas)] text-[var(--accent-lapis)] hover:bg-[var(--accent-lapis)]/10 cursor-pointer transition-colors"
             >
-              Уран бичлэг турших
+              Цэнхэр + Хэвтээ гарчиг
             </button>
             <button
               type="button"
@@ -162,10 +243,59 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
             </button>
           </div>
         </div>
+
+        {/* Локал ONNX загвар холбох мөр */}
+        <div className="pt-3 border-t border-[var(--line-hairline)] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-[var(--ink-secondary)]">
+            <Cpu className="w-4 h-4 text-[var(--accent-gold)]" />
+            <span>
+              Идэвхтэй хөдөлгүүр:{' '}
+              <strong className="text-[var(--ink-primary)]">
+                {onnxModel
+                  ? `ONNX Runtime (WASM): ${onnxModel.modelName}`
+                  : 'Дотоод бүтцийн хөдөлгүүр (CRNN .onnx загвар холбоход бэлэн)'}
+              </strong>
+            </span>
+            {modelStatusMsg && (
+              <span className="text-[var(--accent-jade)] font-semibold">· {modelStatusMsg}</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              ref={onnxInputRef}
+              type="file"
+              accept=".onnx"
+              className="hidden"
+              onChange={(e) => handleLoadOnnxFile(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              onClick={() => onnxInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] font-semibold hover:border-[var(--accent-gold)] cursor-pointer"
+            >
+              <FolderUp className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+              Локал .onnx загвар оруулах
+            </button>
+            {onnxModel && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOnnxModel(null);
+                  setModelStatusMsg('Дотоод бүтцийн хөдөлгүүр рүү шилжлээ');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[var(--line-hairline)] text-[var(--ink-muted)] cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Буцаах
+              </button>
+            )}
+          </div>
+        </div>
       </ElasticWaterSurface>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Зүүн багана */}
+        {/* Зүүн багана: Зураг оруулах ба Харааны хяналт (Баганууд + Хэвтээ гарчиг) */}
         <div className="lg:col-span-5 space-y-4">
           <div
             onDragOver={(e) => {
@@ -198,7 +328,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
               Зураг чирж оруулах эсвэл дарж сонгоно уу
             </div>
             <p className="text-xs text-[var(--ink-muted)] mt-1">
-              Дэмжигдэх фонт: Noto Sans Mongolian, Mongolian Baiti, Тод хэвлэмэл.
+              Хэвлэмэл, тод, уран бичлэг болон цэнхэр гарчигтай холимог зургийг дэмжинэ.
             </p>
           </div>
 
@@ -207,23 +337,32 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
                 <span className="inline-flex items-center gap-1.5 font-semibold">
                   <FileImage className="w-3.5 h-3.5" />
-                  Оруулсан зураг
+                  Багана таслалтын хяналт
                 </span>
-                <div className="flex items-center gap-3">
-                  {ocrResult?.ok && (
+                {ocrResult?.ok && (
+                  <div className="flex items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => setShowOverlay((v) => !v)}
-                      className="text-[11px] font-semibold text-[var(--accent-lapis)] underline cursor-pointer"
+                      onClick={() => setShowColBoxes((v) => !v)}
+                      className={`text-[11px] font-semibold underline cursor-pointer ${
+                        showColBoxes ? 'text-[var(--accent-lapis)]' : 'text-[var(--ink-muted)]'
+                      }`}
                     >
-                      {showOverlay ? 'Шинжилгээний зураас нуух' : 'Шүд/О зураас харах'}
+                      Багана (1..N)
                     </button>
-                  )}
-                  {ocrResult?.sharpnessScore !== undefined && (
-                    <span>Тод байдал: {ocrResult.sharpnessScore}%</span>
-                  )}
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowStrokeDetails((v) => !v)}
+                      className={`text-[11px] font-semibold underline cursor-pointer ${
+                        showStrokeDetails ? 'text-[var(--accent-jade)]' : 'text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      Шүд / O / Цэг
+                    </button>
+                  </div>
+                )}
               </div>
+
               <div className="relative border border-[var(--line-hairline)] bg-[var(--bg-canvas)] p-2 flex justify-center">
                 <div className="relative inline-block">
                   <img
@@ -231,7 +370,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                     alt="Таних үндэсний бичгийн зураг"
                     className="max-h-80 object-contain block"
                   />
-                  {ocrResult?.ok && showOverlay && (
+                  {ocrResult?.ok && (
                     <canvas
                       ref={overlayCanvasRef}
                       className="absolute inset-0 w-full h-full pointer-events-none"
@@ -239,137 +378,181 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                   )}
                 </div>
               </div>
-              {ocrResult?.ok && showOverlay && (
+
+              {ocrResult?.ok && (
                 <div className="flex flex-wrap gap-3 text-[10px] text-[var(--ink-muted)]">
-                  <span className="text-[var(--accent-gold)] font-semibold">■ Нуруу</span>
-                  <span className="text-[var(--accent-jade)] font-semibold">○ Гэдэс (O)</span>
-                  <span className="text-[var(--accent-seal)] font-semibold">● Цэг</span>
+                  <span className="text-[var(--accent-lapis)] font-semibold">□ Босоо багана (зүүн→баруун)</span>
+                  {(ocrResult.horizontalRegions?.length || 0) > 0 && (
+                    <span className="text-[#DC2626] font-semibold">┄ Хэвтээ гарчиг ({ocrResult.horizontalRegions.length})</span>
+                  )}
+                  <span>Налуу зассан: {ocrResult.deskewAngle}°</span>
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* Баруун багана */}
+        {/* Баруун багана: 90° эргүүлсэн мөрүүд, Засварлах Юникод талбар ба Хуулах товч */}
         <div className="lg:col-span-7 border border-[var(--line-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between space-y-5">
           {loading ? (
             <div className="py-16 flex flex-col items-center justify-center gap-3">
-              <UlziiLoader label="Үгийн нуруу, шүд, гэдэс ба тод байдлыг шинжилж байна..." />
+              <UlziiLoader label="1. Адаптив босго → 2. Багана хуваалт → 3. 90° эргүүлэлт → 4. Танилт хийж байна..." />
             </div>
           ) : !ocrResult ? (
             <div className="py-16 text-center space-y-2 text-[var(--ink-muted)]">
               <Eye className="w-8 h-8 mx-auto opacity-60" />
               <p className="text-sm">
-                Зургаа оруулах эсвэл дээрх туршилтын товч дээр дарж шүд, гэдэс (О), цэгийн задлалтай танилтыг шалгана уу.
+                Зураг оруулсны дараа илрүүлсэн баганууд, 90° эргүүлсэн хэвтээ мөрүүд болон засварлах боломжтой Юникод бичвэр энд харагдана.
               </p>
             </div>
           ) : !ocrResult.ok ? (
-            <div
-              className={`py-10 px-5 text-center space-y-3 border ${
-                ocrResult.errorType === 'unsupported_font'
-                  ? 'border-[var(--accent-gold)]/55 bg-[var(--accent-gold)]/8'
-                  : 'border-[var(--accent-seal)]/45 bg-[var(--accent-seal)]/8'
-              }`}
-            >
-              <AlertTriangle
-                className={`w-10 h-10 mx-auto ${
-                  ocrResult.errorType === 'unsupported_font'
-                    ? 'text-[var(--accent-gold)]'
-                    : 'text-[var(--accent-seal)]'
-                }`}
-              />
-              <h3
-                className={`font-serif-mn text-lg font-bold ${
-                  ocrResult.errorType === 'unsupported_font'
-                    ? 'text-[var(--accent-gold)]'
-                    : 'text-[var(--accent-seal)]'
-                }`}
-              >
+            <div className="py-10 px-5 text-center space-y-3 border border-[var(--accent-seal)]/45 bg-[var(--accent-seal)]/8">
+              <AlertTriangle className="w-10 h-10 mx-auto text-[var(--accent-seal)]" />
+              <h3 className="font-serif-mn text-lg font-bold text-[var(--accent-seal)]">
                 {ocrResult.message}
               </h3>
               <p className="text-xs text-[var(--ink-secondary)]">
-                {ocrResult.errorType === 'unsupported_font'
-                  ? `Илэрсэн хэв: ${ocrResult.detectedStyle} (Тод байдал: ${ocrResult.sharpnessScore}%). Уран бичлэгийн муруй татлагатай зургийн оронд хэвлэмэл бичигтэй зураг сонгоно уу.`
-                  : `Хэмжсэн тод байдлын оноо: ${ocrResult.sharpnessScore ?? 0}%. Ирмэг тод, дижитал эсвэл сайн фокустай зураг илгээнэ үү.`}
+                Тод байдлын оноо: {ocrResult.sharpnessScore ?? 0}%. Ирмэг тод, дижитал эсвэл сайн фокустай зураг илгээнэ үү.
               </p>
             </div>
           ) : (
             <div className="space-y-5">
+              {/* Дээд төлөвийн зурвас */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line-hairline)]">
                 <div className="inline-flex items-center gap-2 text-xs font-bold text-[var(--accent-jade)]">
                   <CheckCircle2 className="w-4 h-4" />
-                  Амжилттай танигдлаа ({ocrResult.wordCount} үг)
+                  {ocrResult.columns.length} багана · {ocrResult.wordCount} үг танигдлаа
                 </div>
                 <div className="flex flex-wrap gap-3 text-xs text-[var(--ink-muted)]">
-                  <span>
-                    Фонт: <strong className="text-[var(--ink-primary)]">{ocrResult.detectedFont}</strong>
-                  </span>
-                  <span>
-                    Тод байдал: <strong className="text-[var(--ink-primary)]">{ocrResult.sharpnessScore}%</strong>
-                  </span>
+                  <span>Тод байдал: <strong className="text-[var(--ink-primary)]">{ocrResult.sharpnessScore}%</strong></span>
+                  <span>Хөдөлгүүр: <strong className="text-[var(--ink-primary)]">{ocrResult.engineLabel.split(':')[0]}</strong></span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-[var(--ink-muted)]">
-                    Танигдсан Үндэсний бичиг:
+              {/* 3-р шат: 90° цагийн зүүний эсрэг эргүүлсэн багануудын галерей */}
+              {ocrResult.normalizedColumns?.length > 0 && (
+                <div className="border border-[var(--line-hairline)] bg-[var(--bg-canvas)]/70 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[var(--ink-primary)]">
+                      3-р шат — 90° эргүүлсэн мөрүүд (CRNN оролтын хэвтээ хэлбэр)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowRotatedStrips((v) => !v)}
+                      className="text-[11px] font-semibold text-[var(--accent-lapis)] underline cursor-pointer"
+                    >
+                      {showRotatedStrips ? 'Хураах' : 'Харах'}
+                    </button>
                   </div>
-                  <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] min-h-[175px] overflow-x-auto scroll-parchment">
+                  {showRotatedStrips && (
+                    <div className="space-y-1.5 max-h-40 overflow-y-auto scroll-parchment pr-1">
+                      {ocrResult.normalizedColumns.map((nc) => (
+                        <div
+                          key={nc.columnIndex}
+                          className="flex items-center gap-2 bg-white border border-[var(--line-hairline)] px-2 py-1"
+                        >
+                          <span className="text-[10px] font-bold text-[#1B497E] shrink-0">
+                            #{nc.columnIndex}
+                          </span>
+                          <img
+                            src={nc.previewDataUrl}
+                            alt={`90 градус эргүүлсэн ${nc.columnIndex}-р багана`}
+                            className="h-6 object-contain"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 5-р шат: Засварлах Юникод ба Босоо харагдац + Кирилл хөрвүүлэлт */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                      Босоо бичиг (U+1800–U+18AF):
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyUnicode}
+                      disabled={!editableTrad}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--accent-lapis)] text-white text-[11px] font-semibold cursor-pointer hover:opacity-90"
+                    >
+                      {copiedUnicode ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      {copiedUnicode ? 'Хуулагдлаа' : 'Юникод хуулах'}
+                    </button>
+                  </div>
+                  <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] min-h-[170px] max-h-[240px] overflow-x-auto scroll-parchment">
                     <div className={`mongol-vertical text-2xl h-40 ${fontClass}`}>
-                      {ocrResult.traditionalText}
+                      {editableTrad}
                     </div>
                   </div>
+                  <textarea
+                    value={editableTrad}
+                    onChange={(e) => setEditableTrad(e.target.value)}
+                    rows={3}
+                    aria-label="Засварлах Юникод Монгол бичиг"
+                    className="w-full p-2.5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-sm mongol-inline text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-lapis)]"
+                  />
                 </div>
 
-                <div className="space-y-1.5 flex flex-col">
-                  <div className="text-xs font-semibold text-[var(--ink-muted)]">
+                <div className="space-y-2 flex flex-col">
+                  <span className="text-xs font-semibold text-[var(--ink-muted)]">
                     Кирилл хөрвүүлэлт:
+                  </span>
+                  <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] flex-1 text-base font-medium text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed min-h-[170px]">
+                    {liveCyrillic}
                   </div>
-                  <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] flex-1 text-base font-medium text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed">
-                    {ocrResult.cyrillicText}
-                  </div>
+                  {ocrResult.corrections?.length > 0 && (
+                    <div className="p-2.5 border border-[var(--accent-jade)]/40 bg-[var(--accent-jade)]/8 text-[11px] text-[var(--ink-secondary)]">
+                      <strong className="text-[var(--accent-jade)]">Эгшиг зохицлын засал:</strong>{' '}
+                      {ocrResult.corrections.slice(0, 4).map((c) => `${c.raw}→${c.fixed}`).join(', ')}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Үг бүрийн шүд, гэдэс (O), шилбэ, цэгийн бүтцийн хүснэгт */}
-              <div className="border border-[var(--line-hairline)] bg-[var(--bg-canvas)]/70 overflow-x-auto">
-                <div className="px-3.5 py-2 border-b border-[var(--line-hairline)] text-xs font-bold text-[var(--ink-primary)]">
-                  Илрүүлсэн үсгийн махбодын тооцоо (Шүд · Гэдэс O · Шилбэ · Цэг)
-                </div>
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-[var(--line-hairline)] text-[var(--ink-muted)]">
-                      <th className="py-2 px-3">Үндэсний бичиг</th>
-                      <th className="py-2 px-3">Кирилл</th>
-                      <th className="py-2 px-3">Шүд</th>
-                      <th className="py-2 px-3">Гэдэс (O)</th>
-                      <th className="py-2 px-3">Шилбэ</th>
-                      <th className="py-2 px-3">Цэг</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--line-hairline)]">
-                    {ocrResult.matchedWords.slice(0, 14).map((mw, idx) => (
-                      <tr key={idx}>
-                        <td className={`py-2 px-3 mongol-inline text-base text-[var(--accent-lapis)] ${fontClass}`}>
-                          {mw.traditional}
-                        </td>
-                        <td className="py-2 px-3 font-semibold text-[var(--ink-primary)]">{mw.cyrillic}</td>
-                        <td className="py-2 px-3">{mw.teethCount}</td>
-                        <td className="py-2 px-3">{mw.loopCount}</td>
-                        <td className="py-2 px-3">{mw.shilbeCount}</td>
-                        <td className="py-2 px-3">{mw.dotCount}</td>
+              {/* Үг бүрийн шүд, гэдэс (O), шилбэ, цэг тооцоо */}
+              {ocrResult.matchedWords?.length > 0 && (
+                <div className="border border-[var(--line-hairline)] bg-[var(--bg-canvas)]/70 overflow-x-auto">
+                  <div className="px-3.5 py-2 border-b border-[var(--line-hairline)] text-xs font-bold text-[var(--ink-primary)]">
+                    Илрүүлсэн үсгийн махбод (Шүд · Гэдэс O · Шилбэ · Цэг)
+                  </div>
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-[var(--line-hairline)] text-[var(--ink-muted)]">
+                        <th className="py-2 px-3">Багана</th>
+                        <th className="py-2 px-3">Үндэсний бичиг</th>
+                        <th className="py-2 px-3">Кирилл</th>
+                        <th className="py-2 px-3">Шүд</th>
+                        <th className="py-2 px-3">Гэдэс (O)</th>
+                        <th className="py-2 px-3">Цэг</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--line-hairline)]">
+                      {ocrResult.matchedWords.slice(0, 14).map((mw, idx) => (
+                        <tr key={idx}>
+                          <td className="py-2 px-3 text-[var(--ink-muted)]">#{mw.columnIndex}</td>
+                          <td className={`py-2 px-3 mongol-inline text-base text-[var(--accent-lapis)] ${fontClass}`}>
+                            {mw.traditional}
+                          </td>
+                          <td className="py-2 px-3 font-semibold text-[var(--ink-primary)]">{mw.cyrillic}</td>
+                          <td className="py-2 px-3">{mw.teethCount}</td>
+                          <td className="py-2 px-3">{mw.loopCount}</td>
+                          <td className="py-2 px-3">{mw.dotCount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
               {onSendToTranslator && (
                 <div className="flex justify-end">
                   <button
                     type="button"
-                    onClick={() => onSendToTranslator(ocrResult.traditionalText, 'trad-to-cyr')}
+                    onClick={() => onSendToTranslator(editableTrad, 'trad-to-cyr')}
                     className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--accent-lapis)] text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
                   >
                     Орчуулагч руу илгээж задлах

@@ -8,6 +8,8 @@ import {
   grammarRules,
   translateText,
 } from '../src/engine/morphology.js';
+import { normalizeMongolianUnicode, postprocessMongolianText } from '../src/ocr/postprocess.js';
+import { decodeCtcLogits } from '../src/ocr/onnxEngine.js';
 
 let passed = 0;
 
@@ -164,6 +166,38 @@ check('Reading passages (65 unique) & Medle curriculum (Grades 6-12)', () => {
 // 6e. LiquidGlassOrb устгагдсан эсэх
 check('LiquidGlassOrb removed', () => {
   assert.equal(fs.existsSync(path.resolve('src/components/LiquidGlassOrb.jsx')), false);
+});
+
+// 6f. OCR Post-processing (Menksoft PUA, harmony disambiguation) & CTC decoder
+check('OCR post-processing, charset.json & CTC greedy decoder', () => {
+  const charset = JSON.parse(fs.readFileSync(path.resolve('public/models/charset.json'), 'utf8'));
+  assert.equal(charset[0], '<blank>');
+  assert.ok(charset.includes('\u1820') && charset.includes('\u202F') && charset.includes('\u180E'));
+
+  // Menksoft PUA -> Unicode U+1800..U+18AF
+  const puaText = '\uE29C\uE27C\uE2D2'; // н + о + м
+  assert.equal(normalizeMongolianUnicode(puaText), 'ᠨᠣᠮ');
+
+  // Visually ambiguous o/u check (ᠮᠤᠩᠭᠤᠯ -> ᠮᠣᠩᠭᠣᠯ)
+  const post = postprocessMongolianText('ᠮᠤᠩᠭᠤᠯ');
+  assert.equal(post.traditionalText, 'ᠮᠣᠩᠭᠣᠯ');
+  assert.equal(post.cyrillicText, 'монгол');
+
+  // CTC greedy decoder sanity test
+  const numClasses = charset.length;
+  const idxN = charset.indexOf('ᠨ');
+  const idxO = charset.indexOf('ᠣ');
+  const idxM = charset.indexOf('ᠮ');
+  // T=5, B=1: [idxN, idxN, 0(blank), idxO, idxM] -> "ном" (ᠨᠣᠮ)
+  const logits = new Float32Array(5 * numClasses).fill(-5);
+  logits[0 * numClasses + idxN] = 5;
+  logits[1 * numClasses + idxN] = 5;
+  logits[2 * numClasses + 0] = 5;
+  logits[3 * numClasses + idxO] = 5;
+  logits[4 * numClasses + idxM] = 5;
+  const decoded = decodeCtcLogits(logits, [5, 1, numClasses], charset);
+  assert.equal(decoded.text, 'ᠨᠣᠮ');
+  assert.ok(decoded.confidence >= 95);
 });
 
 // 7. Zero-English UI шалгалт (хэрэглэгчийн хүссэн Perspo. логоноос бусад)
