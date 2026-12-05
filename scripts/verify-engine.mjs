@@ -146,6 +146,25 @@ check('Galig transliteration, digit conversion & Kimo test sentence', () => {
   const numRes = translateText('2026 оны монгол бичиг', 'cyr-to-trad', { convertNumbers: true });
   assert.ok(numRes.outputText.includes('᠒᠐᠒᠖'));
   assert.ok(numRes.outputText.includes('ᠮᠣᠩᠭᠤᠯ'));
+
+  // Өдөр тутмын яриа, асуух сул үгс, төлөөний үгийн тийн ялгал ба өнгөрсөн цаг
+  const q1 = translateText('Сайн байна уу? Таны нэр хэн бэ?', 'cyr-to-trad');
+  assert.ok(q1.outputText.includes(`ᠪᠠᠶᠢᠨ᠎ᠠ${NNBSP}ᠤᠤ`), `Expected байна уу in ${q1.outputText}`);
+  assert.ok(q1.outputText.includes(`ᠲᠠᠨ${NNBSP}ᠤ`), `Expected таны in ${q1.outputText}`);
+  assert.ok(q1.outputText.includes('ᠨᠡᠷ᠎ᠡ'), `Expected нэр in ${q1.outputText}`);
+  assert.ok(q1.outputText.includes(`${NNBSP}ᠪᠡ`), `Expected бэ in ${q1.outputText}`);
+
+  const q2 = translateText('Өнөөдөр цаг агаар маш сайхан байна.', 'cyr-to-trad');
+  assert.ok(q2.outputText.includes('ᠥᠨᠦᠳᠦᠷ'));
+  assert.ok(q2.outputText.includes('ᠠᠭᠠᠷ'), `Expected ᠠᠭᠠᠷ (no false -аар split) in ${q2.outputText}`);
+
+  const q3 = translateText('Бидний төрөлх хэл бол монгол хэл юм.', 'cyr-to-trad');
+  assert.ok(q3.outputText.includes(`ᠪᠢᠳᠡᠨ${NNBSP}ᠦ`));
+
+  const q4 = translateText('Түүх соёлоо мэдэхгүй хүн ойд төөрсөн сармагчин лугаа адил.', 'cyr-to-trad');
+  assert.ok(q4.outputText.includes('ᠯᠤᠭ᠎ᠠ'));
+  assert.ok(q4.outputText.includes('ᠠᠳᠠᠯᠢ'));
+  assert.ok(q4.outputText.includes('ᠲᠥᠭᠡᠷᠢᠭᠰᠡᠨ'));
 });
 
 // 6b. Олон өгүүлбэр ба цогцолбор (Paragraph + Mongolian punctuation)

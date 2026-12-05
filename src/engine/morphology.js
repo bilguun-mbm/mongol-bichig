@@ -184,6 +184,9 @@ function peelCyrillicSuffixes(wordLower) {
             break;
           }
         } else {
+          if (candidate.length < 3 && !findStemMatch(candidate)) {
+            continue;
+          }
           suffixes.unshift({
             type: 'inflectional',
             category: 'possessive',
@@ -233,6 +236,11 @@ function peelCyrillicSuffixes(wordLower) {
 
         // 'г' ганц үсэгт заах дээр үг өөрөө 'үг', 'цаг', 'бичиг' мөн эсэхийг шалгана
         if (cyr === 'г' && findStemMatch(stem)) {
+          continue;
+        }
+
+        // Богино үндсийг хуурамчаар үйлдэхийн -аар/-ээр болгон хуваахаас хамгаалах (ж: агаар -> аг + аар)
+        if (rule.id === 'case_instrumental' && candidate.length < 3 && !findStemMatch(candidate)) {
           continue;
         }
 
@@ -346,7 +354,13 @@ function peelCyrillicSuffixes(wordLower) {
             candidate = candidate.slice(0, -1);
           }
 
-          if (findStemMatch(candidate) || cyr.length >= 2) {
+          const candMatch = findStemMatch(candidate);
+          // -н болон -я/-е/-ё зөвхөн тодорхой үйл үгийн үндэст залгасан үед л салгана
+          if ((rule.id === 'verb_converb_n' || rule.id === 'verb_voluntative') && (!candMatch || candMatch.entry?.pos !== 'Үйл үг')) {
+            continue;
+          }
+
+          if (candMatch || cyr.length >= 2) {
             // 'х' эсвэл 'ж' ганц үсгийг 'эх', 'ах', 'ээж' дээр таслахгүй
             if (cyr.length === 1 && findStemMatch(stem)) continue;
             suffixes.unshift({
@@ -968,6 +982,24 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
     };
   }
 
+  // Асуух ба батлах сул үгс ( ᠤᠤ /  ᠦᠦ /  ᠶᠤᠤ /  ᠶᠦᠦ /  ᠪᠡ)
+  if (sTrad === '\u1824\u1824' || sTrad === '\u1826\u1826' || sTrad === '\u1836\u1824\u1824' || sTrad === '\u1836\u1826\u1826' || sTrad === '\u182A\u1821') {
+    const pMap = {
+      '\u1824\u1824': 'уу',
+      '\u1826\u1826': 'үү',
+      '\u1836\u1824\u1824': 'юу',
+      '\u1836\u1826\u1826': 'юү',
+      '\u182A\u1821': 'бэ',
+    };
+    const particle = pMap[sTrad];
+    return {
+      joinedCyrillic: currentCyr + ' ' + particle,
+      suffixCyrillic: particle,
+      label: 'Асуух сул үг',
+      explanation: `Асуух утгатай «${particle}» сул үг нарийн зайгаар холбогдоно.`,
+    };
+  }
+
   // Үл таних салсан нөхцөл
   const fallbackCyr = traditionalToCyrillicRuleBased(sTrad);
   return {
@@ -987,6 +1019,17 @@ const POSTPOSED_PARTICLES = {
   тань: { trad: `${NNBSP}ᠲᠠᠨ ᠤ`, label: 'Хамаатуулах нөхцөл (таны)', explanation: 'Хүндэтгэх «тань» хамаатуулах үг салж бичигдэнэ.' },
   ээ: { trad: `${NNBSP}ᠡᠡ`, label: 'Сул үг', explanation: 'Уриалах, хүч нэмэгдүүлэх «ээ» ( ᠡᠡ) сул үг нарийн зайгаар холбогдоно.' },
   аа: { trad: `${NNBSP}ᠠᠠ`, label: 'Сул үг', explanation: 'Уриалах, хүч нэмэгдүүлэх «аа» ( ᠠᠠ) сул үг нарийн зайгаар холбогдоно.' },
+  уу: { trad: `${NNBSP}ᠤᠤ`, label: 'Асуух сул үг', explanation: 'Асуух «уу» ( ᠤᠤ) сул үг нарийн зайгаар холбогдоно.' },
+  үү: { trad: `${NNBSP}ᠦᠦ`, label: 'Асуух сул үг', explanation: 'Асуух «үү» ( ᠦᠦ) сул үг нарийн зайгаар холбогдоно.' },
+  юу: { trad: `${NNBSP}ᠶᠤᠤ`, label: 'Асуух сул үг', explanation: 'Асуух «юу» ( ᠶᠤᠤ) сул үг нарийн зайгаар холбогдоно.' },
+  юү: { trad: `${NNBSP}ᠶᠦᠦ`, label: 'Асуух сул үг', explanation: 'Асуух «юү» ( ᠶᠦᠦ) сул үг нарийн зайгаар холбогдоно.' },
+  бэ: { trad: `${NNBSP}ᠪᠡ`, label: 'Асуух сул үг', explanation: 'Асуух «бэ» ( ᠪᠡ) сул үг нарийн зайгаар холбогдоно.' },
+  вэ: { trad: `${NNBSP}ᠪᠡ`, label: 'Асуух сул үг', explanation: 'Асуух «вэ» ( ᠪᠡ) сул үг нарийн зайгаар холбогдоно.' },
+  шүү: { trad: `${NNBSP}ᠰᠢᠦ`, label: 'Баймж сул үг', explanation: 'Анхааруулах батлах «шүү» ( ᠰᠢᠦ) сул үг нарийн зайгаар холбогдоно.' },
+  даа: { trad: `${NNBSP}ᠳᠠ`, label: 'Сул үг', explanation: 'Батлах, зөөлрүүлэх «даа» сул үг нарийн зайгаар холбогдоно.' },
+  дээ: { trad: `${NNBSP}ᠳᠡ`, label: 'Сул үг', explanation: 'Батлах, зөөлрүүлэх «дээ» сул үг нарийн зайгаар холбогдоно.' },
+  доо: { trad: `${NNBSP}ᠳᠠ`, label: 'Сул үг', explanation: 'Батлах, зөөлрүүлэх «доо» сул үг нарийн зайгаар холбогдоно.' },
+  дөө: { trad: `${NNBSP}ᠳᠡ`, label: 'Сул үг', explanation: 'Батлах, зөөлрүүлэх «дөө» сул үг нарийн зайгаар холбогдоно.' },
 };
 
 /**

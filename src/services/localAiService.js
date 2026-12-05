@@ -1,0 +1,69 @@
+/**
+ * 100% Дотоод (Орон нутгийн Ollama) AI хэл зүй ба утга тайлбарлагч холбогч.
+ * Үүлэн (Cloud) API огт ашиглахгүй, зөвхөн хэрэглэгчийн компьютер дээрх localhost:11434 сервер рүү хандана.
+ */
+
+export async function interpretWithLocalOllama({
+  cyrillicText,
+  traditionalText,
+  galigText,
+  focusedWord = null,
+  model = 'qwen2.5:7b',
+  endpoint = 'http://localhost:11434/api/generate',
+}) {
+  const targetSection = focusedWord
+    ? `Анхаарч буй үг: Кирилл="${focusedWord.cyrillic || focusedWord.coreWord || ''}", Монгол бичиг="${focusedWord.traditional || ''}", Галиг="${focusedWord.galig || ''}"`
+    : '';
+
+  const prompt = [
+    'Чи бол Монгол бичиг (Уйгаржин монгол бичиг) болон Монгол хэлний зөв бичих зүйн багш AI.',
+    'Дараах өгүүлбэрийг Монгол хэлээр товч бөгөөд ойлгомжтой тайлбарла:',
+    `Кирилл бичвэр: ${cyrillicText || ''}`,
+    `Үндэсний бичиг (Юникод): ${traditionalText || ''}`,
+    `Галиг: ${galigText || ''}`,
+    targetSection,
+    'Дараах 3 зүйлийг заавал дурд: 1) Ерөнхий утга ба найруулга, 2) Гол үгийн уламжлалт бичлэг ба эгшгийн зохицол (эр/эм, нууц «н», дэвсгэр үсэг), 3) Галиг ба уншлагын анхаарах зүйл.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model,
+        prompt,
+        stream: false,
+      }),
+    });
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `Дотоод AI сервер алдаа буцаалаа (HTTP ${res.status}). Ollama дотор «${model}» загвар татагдсан эсэхийг шалгана уу.`,
+      };
+    }
+
+    const data = await res.json();
+    return {
+      ok: true,
+      model,
+      response: (data.response || '').trim(),
+    };
+  } catch (err) {
+    const aborted = err?.name === 'AbortError';
+    return {
+      ok: false,
+      error: aborted
+        ? 'Дотоод Ollama сервер хариу өгөх хугацаа хэтэрлээ (15 сек).'
+        : 'Дотоод Ollama AI (http://localhost:11434) асаагүй байна. Суулгах ба загвар сургах зааврыг ocr_training/AI_GUIDE.md файлаас үзнэ үү.',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

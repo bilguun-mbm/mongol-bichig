@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, Copy, Eraser, Keyboard, Settings, Sparkles } from 'lucide-react';
-import { translateText } from '../engine/morphology.js';
+import { ArrowLeftRight, Bot, Check, Copy, Eraser, Keyboard, Settings, Sparkles } from 'lucide-react';
+import { NNBSP, translateText } from '../engine/morphology.js';
 import { traditionalToGalig } from '../engine/transliterate.js';
+import { interpretWithLocalOllama } from '../services/localAiService.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
-import { UlziiDivider } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 
 const QUICK_EXAMPLES = [
@@ -37,43 +37,106 @@ export default function Translator({
   const [showSettings, setShowSettings] = useState(false);
   const [showGalig, setShowGalig] = useState(true);
   const [convertNumbers, setConvertNumbers] = useState(false);
+  const [enableLocalAi, setEnableLocalAi] = useState(false);
+  const [ollamaModel, setOllamaModel] = useState('qwen2.5:7b');
+  const [aiResult, setAiResult] = useState({ loading: false, text: '', error: '' });
   const [selectedHomographs, setSelectedHomographs] = useState({});
+  const [inspectedTokenIdx, setInspectedTokenIdx] = useState(null);
+  const [pinnedTokenIdx, setPinnedTokenIdx] = useState(null);
 
   const result = useMemo(
     () => translateText(inputText, direction, { convertNumbers }),
     [inputText, direction, convertNumbers]
   );
 
-  const effectiveOutput = useMemo(() => {
-    const chosenKeys = Object.keys(selectedHomographs);
-    if (chosenKeys.length === 0) return result.outputText;
-
+  // Хөрвүүлсэн текст ба Монгол бичгийн үг тус бүрийн холбоост бүлгийг үүсгэнэ
+  // (NNBSP \u202F-ээр салдаг нөхцөл эцэг үгтэйгээ нэг span дотор байх тул босоо холболт тасрахгүй)
+  const { renderItems, inspectableTokens, effectiveOutput } = useMemo(() => {
     const rawParts = inputText.split(/([ \t\r\n]+)/);
-    let mIdx = 0;
-    const out = [];
-    for (const part of rawParts) {
+    const items = [];
+    const wordTokens = [];
+    let tokCursor = 0;
+
+    for (let pIdx = 0; pIdx < rawParts.length; pIdx++) {
+      const part = rawParts[pIdx];
       if (!part) continue;
+
       if (/^[ \t\r\n]+$/.test(part)) {
-        out.push(part);
+        // Дараагийн үг NNBSP-ээр наалдах сул үг мөн эсэхийг шалгах
+        const nextTok = result.tokens[tokCursor];
+        const nextIsDetachedParticle =
+          direction === 'cyr-to-trad' &&
+          wordTokens.length > 0 &&
+          items.length > 0 &&
+          items[items.length - 1].isWord &&
+          /^[ \t]+$/.test(part) &&
+          nextTok?.segments?.length === 1 &&
+          nextTok.segments[0]?.separated &&
+          nextTok.segments[0]?.traditional?.startsWith(NNBSP);
+
+        if (nextIsDetachedParticle) {
+          // Түр хүлээгээд дараагийн эргэлтэд эцэг үгтэй нэг span дотор наана
+          items.push({ isPendingNnbsp: true, text: NNBSP });
+        } else {
+          items.push({ isWhitespace: true, text: part });
+        }
         continue;
       }
-      const tok = result.tokens[mIdx];
-      const meaningfulIndex =
-        result.tokens
-          .slice(0, mIdx + 1)
-          .filter((t) => !t.isPunctuation && t.segments?.length > 0).length - 1;
 
-      const choice = selectedHomographs[meaningfulIndex];
-      if (choice && tok && !tok.isPunctuation) {
-        const [chosenCyr, chosenTrad] = choice.split(':');
-        out.push(direction === 'cyr-to-trad' ? chosenTrad.replace(/^\u202F/, '') : chosenCyr);
-      } else {
-        out.push(tok ? tok.output : part);
+      const tok = result.tokens[tokCursor++];
+      if (!tok) {
+        items.push({ isPunctuation: true, text: part });
+        continue;
       }
-      mIdx++;
+
+      if (tok.isPunctuation || !tok.segments?.length) {
+        if (items.length > 0 && items[items.length - 1].isPendingNnbsp) {
+          items[items.length - 1] = { isWhitespace: true, text: ' ' };
+        }
+        items.push({ isPunctuation: true, text: tok.output });
+        continue;
+      }
+
+      // Хэрэв өмнө нь хүлээгдэж буй NNBSP байвал эцэг үгийн бүлэг рүү нэгтгэнэ
+      if (items.length >= 2 && items[items.length - 1].isPendingNnbsp && items[items.length - 2].isWord) {
+        items.pop();
+        const parentItem = items[items.length - 1];
+        parentItem.text += NNBSP + tok.output;
+        const parentWordIdx = parentItem.meaningfulIdx;
+        const parentTok = wordTokens[parentWordIdx];
+        wordTokens[parentWordIdx] = {
+          ...parentTok,
+          coreWord: `${parentTok.coreWord || parentTok.input} ${tok.coreWord || tok.input}`,
+          output: `${parentTok.output}${NNBSP}${tok.output}`,
+          galig: `${parentTok.galig || ''}-${(tok.galig || '').replace(/^-/, '')}`,
+          segments: [...parentTok.segments, ...tok.segments],
+        };
+        continue;
+      }
+
+      const mIdx = wordTokens.length;
+      const choice = selectedHomographs[mIdx];
+      let outText = tok.output;
+      if (choice) {
+        const [chosenCyr, chosenTrad] = choice.split(':');
+        outText = direction === 'cyr-to-trad' ? chosenTrad.replace(/^\u202F/, '') : chosenCyr;
+      }
+
+      wordTokens.push(tok);
+      items.push({
+        isWord: true,
+        meaningfulIdx: mIdx,
+        text: outText,
+        tradLabel: direction === 'cyr-to-trad' ? outText : tok.coreWord || tok.input,
+      });
     }
-    return out.join('');
-  }, [inputText, direction, result, selectedHomographs]);
+
+    return {
+      renderItems: items,
+      inspectableTokens: wordTokens,
+      effectiveOutput: items.map((it) => it.text).join(''),
+    };
+  }, [inputText, result, direction, selectedHomographs]);
 
   const effectiveGalig = useMemo(() => {
     if (!inputText.trim()) return '';
@@ -81,10 +144,40 @@ export default function Translator({
     return direction === 'cyr-to-trad' ? traditionalToGalig(effectiveOutput) : result.galigText || '';
   }, [inputText, direction, result.galigText, effectiveOutput, selectedHomographs]);
 
+  // Зөвхөн хэрэглэгч Монгол бичгийн үг дээр хулганаа аваачих буюу дарах үед задлал идэвхжинэ
+  const activeInspectIdx = pinnedTokenIdx !== null ? pinnedTokenIdx : inspectedTokenIdx;
+  const activeInspectToken =
+    activeInspectIdx !== null && activeInspectIdx >= 0 && activeInspectIdx < inspectableTokens.length
+      ? inspectableTokens[activeInspectIdx]
+      : null;
+
+  function clearInspection() {
+    setInspectedTokenIdx(null);
+    setPinnedTokenIdx(null);
+  }
+
+  function handleWordHover(idx) {
+    if (pinnedTokenIdx === null) {
+      setInspectedTokenIdx(idx);
+    }
+  }
+
+  function handleWordClick(idx) {
+    if (pinnedTokenIdx === idx) {
+      setPinnedTokenIdx(null);
+      setInspectedTokenIdx(idx);
+    } else {
+      setPinnedTokenIdx(idx);
+      setInspectedTokenIdx(idx);
+    }
+  }
+
   function handleSwapDirection() {
     const nextDir = direction === 'cyr-to-trad' ? 'trad-to-cyr' : 'cyr-to-trad';
     setDirection(nextDir);
     setSelectedHomographs({});
+    clearInspection();
+    setAiResult({ loading: false, text: '', error: '' });
     if (effectiveOutput.trim()) {
       setInputText(effectiveOutput);
     }
@@ -122,7 +215,26 @@ export default function Translator({
   function handleExampleClick(word) {
     setDirection('cyr-to-trad');
     setSelectedHomographs({});
+    clearInspection();
+    setAiResult({ loading: false, text: '', error: '' });
     setInputText(word);
+  }
+
+  async function handleRunLocalAi() {
+    if (!inputText.trim()) return;
+    setAiResult({ loading: true, text: '', error: '' });
+    const res = await interpretWithLocalOllama({
+      cyrillicText: direction === 'cyr-to-trad' ? inputText : effectiveOutput,
+      traditionalText: direction === 'cyr-to-trad' ? effectiveOutput : inputText,
+      galigText: effectiveGalig,
+      focusedWord: activeInspectToken,
+      model: ollamaModel.trim() || 'qwen2.5:7b',
+    });
+    if (res.ok) {
+      setAiResult({ loading: false, text: res.response, error: '' });
+    } else {
+      setAiResult({ loading: false, text: '', error: res.error });
+    }
   }
 
   const sizeClass =
@@ -234,6 +346,26 @@ export default function Translator({
               />
               <span className="font-medium">Тоог монгол тоонд хөрвүүлэх (0–9 → ᠐–᠙)</span>
             </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer text-[var(--ink-primary)] select-none">
+              <input
+                type="checkbox"
+                checked={enableLocalAi}
+                onChange={(e) => setEnableLocalAi(e.target.checked)}
+                className="accent-[var(--accent-lapis)] w-4 h-4 cursor-pointer"
+              />
+              <span className="font-medium">Дотоод AI тайлбар (Ollama)</span>
+            </label>
+            {enableLocalAi && (
+              <label className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
+                <span>Загвар:</span>
+                <input
+                  type="text"
+                  value={ollamaModel}
+                  onChange={(e) => setOllamaModel(e.target.value)}
+                  className="px-2 py-0.5 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] w-28 text-xs focus:outline-none"
+                />
+              </label>
+            )}
           </div>
         )}
 
@@ -293,6 +425,8 @@ export default function Translator({
                 onClick={() => {
                   setInputText('');
                   setSelectedHomographs({});
+                  clearInspection();
+                  setAiResult({ loading: false, text: '', error: '' });
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[var(--bg-canvas)] text-[var(--ink-muted)] border border-[var(--line-hairline)] hover:text-[var(--accent-seal)] cursor-pointer"
               >
@@ -324,6 +458,8 @@ export default function Translator({
               onChange={(e) => {
                 setInputText(e.target.value);
                 setSelectedHomographs({});
+                clearInspection();
+                setAiResult({ loading: false, text: '', error: '' });
               }}
               rows={8}
               placeholder={
@@ -382,7 +518,7 @@ export default function Translator({
           </div>
 
           <div
-            className={`p-5 flex-1 min-h-[260px] max-h-[380px] overflow-x-auto overflow-y-hidden scroll-parchment ${
+            className={`p-5 min-h-[260px] max-h-[380px] overflow-x-auto overflow-y-hidden scroll-parchment ${
               direction === 'cyr-to-trad' && fontStyle === 'brush' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/55'
             }`}
           >
@@ -391,11 +527,59 @@ export default function Translator({
                 <div
                   className={`mongol-vertical h-full min-h-[220px] max-h-[330px] py-1 ${sizeClass} ${fontClass} select-text`}
                 >
-                  {effectiveOutput}
+                  {renderItems.map((item, idx) => {
+                    if (!item.isWord) {
+                      return <React.Fragment key={`t-${idx}`}>{item.text}</React.Fragment>;
+                    }
+                    const isActive = activeInspectIdx === item.meaningfulIdx;
+                    return (
+                      <span
+                        key={`w-${item.meaningfulIdx}`}
+                        data-word-index={item.meaningfulIdx}
+                        onMouseEnter={() => handleWordHover(item.meaningfulIdx)}
+                        onClick={() => handleWordClick(item.meaningfulIdx)}
+                        title="Хулганаа аваачих буюу дарж бүтцийн задлал харах"
+                        className={`cursor-pointer transition-colors rounded-sm ${
+                          isActive
+                            ? 'bg-[var(--accent-lapis)]/18 text-[var(--accent-lapis)] underline decoration-[var(--accent-gold)] decoration-2'
+                            : 'hover:bg-[var(--accent-gold)]/15'
+                        }`}
+                      >
+                        {item.text}
+                      </span>
+                    );
+                  })}
                 </div>
               ) : (
-                <div className="text-lg sm:text-xl font-medium text-[var(--ink-primary)] leading-relaxed whitespace-pre-wrap">
-                  {effectiveOutput}
+                <div className="space-y-4">
+                  <div className="text-lg sm:text-xl font-medium text-[var(--ink-primary)] leading-relaxed whitespace-pre-wrap">
+                    {effectiveOutput}
+                  </div>
+                  {inspectableTokens.length > 0 && (
+                    <div className="pt-3 border-t border-[var(--line-hairline)]/60 flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-semibold text-[var(--ink-muted)]">
+                        Монгол бичгийн үгс:
+                      </span>
+                      {inspectableTokens.map((tok, mIdx) => {
+                        const isActive = activeInspectIdx === mIdx;
+                        return (
+                          <button
+                            key={`rev-${mIdx}`}
+                            type="button"
+                            onMouseEnter={() => handleWordHover(mIdx)}
+                            onClick={() => handleWordClick(mIdx)}
+                            className={`px-2.5 py-1 border text-base mongol-inline cursor-pointer transition-colors ${
+                              isActive
+                                ? 'border-[var(--accent-lapis)] bg-[var(--accent-lapis)]/15 text-[var(--accent-lapis)]'
+                                : 'border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-gold)]'
+                            }`}
+                          >
+                            {tok.coreWord || tok.input}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )
             ) : (
@@ -423,18 +607,70 @@ export default function Translator({
               </button>
             </div>
           )}
+
+          {/* Хэрэглэгч Монгол бичгийн үг дээр хулганаа аваачих/дарах үед л орчуулсан текстийн ДООР боловсруулж гаргах өнгөт задлал */}
+          {activeInspectToken ? (
+            <MorphologicalXRay
+              embedded
+              token={activeInspectToken}
+              tokenIndex={activeInspectIdx}
+              isPinned={pinnedTokenIdx === activeInspectIdx}
+              onTogglePin={() =>
+                setPinnedTokenIdx((prev) => (prev === activeInspectIdx ? null : activeInspectIdx))
+              }
+              onClose={clearInspection}
+              fontStyle={fontClass}
+              selectedHomographs={selectedHomographs}
+              onSelectHomograph={handleSelectHomograph}
+            />
+          ) : (
+            inspectableTokens.length > 0 && (
+              <div className="px-4 py-2.5 border-t border-[var(--line-hairline)] bg-[var(--bg-canvas)]/70 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+                <span>
+                  Монгол бичгийн үг дээр хулганаа аваачих буюу дарж өнгөт бүтцийн задлалыг харна уу
+                </span>
+                <span className="inline-flex items-center gap-2.5 text-[11px]">
+                  <span className="text-[var(--accent-lapis)]">● Язгуур</span>
+                  <span className="text-[var(--accent-gold)]">● Дагавар</span>
+                  <span className="text-[var(--accent-seal)]">● Нөхцөл</span>
+                </span>
+              </div>
+            )
+          )}
+
+          {/* Сонгосон үед идэвхжих дотоод Ollama AI тайлбарлагч */}
+          {enableLocalAi && effectiveOutput.trim() && (
+            <div className="px-4 py-3 border-t border-[var(--line-hairline)] bg-[var(--bg-canvas)] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
+                  <Bot className="w-4 h-4 text-[var(--accent-lapis)]" />
+                  Дотоод AI тайлбарлагч ({ollamaModel || 'qwen2.5:7b'})
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRunLocalAi}
+                  disabled={aiResult.loading}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-[var(--accent-lapis)] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {aiResult.loading ? 'AI уншиж байна...' : 'AI тайлбарлах'}
+                </button>
+              </div>
+              {aiResult.error && (
+                <div className="p-2.5 border border-[var(--accent-seal)]/40 bg-[var(--accent-seal)]/8 text-xs text-[var(--accent-seal)]">
+                  {aiResult.error}
+                </div>
+              )}
+              {aiResult.text && (
+                <div className="p-3 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-xs text-[var(--ink-primary)] leading-relaxed whitespace-pre-wrap">
+                  {aiResult.text}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
       </ElasticWaterSurface>
-
-      <UlziiDivider label="Үгийн бүтцийн задлал" />
-
-      <MorphologicalXRay
-        tokens={result.tokens}
-        fontStyle={fontClass}
-        selectedHomographs={selectedHomographs}
-        onSelectHomograph={handleSelectHomograph}
-      />
     </div>
   );
 }

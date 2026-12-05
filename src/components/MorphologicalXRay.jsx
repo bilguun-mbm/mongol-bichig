@@ -6,8 +6,10 @@ import {
   GitBranch,
   History,
   Info,
+  Pin,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { lookupWordMeaning } from '../services/lookupService.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
@@ -28,27 +30,34 @@ const SEGMENT_STYLES = {
 };
 
 export default function MorphologicalXRay({
-  tokens,
+  tokens = [],
+  token = null,
+  tokenIndex = 0,
+  embedded = false,
+  isPinned = false,
+  onTogglePin,
+  onClose,
   fontStyle,
-  selectedHomographs,
+  selectedHomographs = {},
   onSelectHomograph,
 }) {
-  const meaningfulTokens = tokens.filter((t) => !t.isPunctuation && t.segments?.length > 0);
+  const meaningfulTokens = token ? [token] : tokens.filter((t) => !t.isPunctuation && t.segments?.length > 0);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
   const [activeSegIdx, setActiveSegIdx] = useState(0);
-  const [showHistoricalModal, setShowHistoricalModal] = useState(true);
+  const [showHistoricalModal, setShowHistoricalModal] = useState(!embedded);
   const [remoteLookup, setRemoteLookup] = useState({ loading: false, data: null });
 
-  const safeIdx = selectedTokenIdx < meaningfulTokens.length ? selectedTokenIdx : 0;
-  const activeToken = meaningfulTokens[safeIdx] || null;
+  const safeIdx = token ? tokenIndex : (selectedTokenIdx < meaningfulTokens.length ? selectedTokenIdx : 0);
+  const activeToken = token || meaningfulTokens[safeIdx] || null;
 
   useEffect(() => {
     setActiveSegIdx(0);
-    setShowHistoricalModal(true);
+    setShowHistoricalModal(!embedded);
     setRemoteLookup({ loading: false, data: null });
-  }, [safeIdx, activeToken?.input]);
+  }, [safeIdx, activeToken?.input, embedded]);
 
-  if (!activeToken) {
+  if (!activeToken || !activeToken.segments?.length) {
+    if (embedded) return null;
     return (
       <div className="border border-[var(--line-hairline)] bg-[var(--bg-surface)] p-6 text-center text-sm text-[var(--ink-muted)]">
         Дээрх талбарт үг эсвэл өгүүлбэр бичвэл үгийн язгуур, дагавар, нөхцөлийн өнгөт задлал энд харагдана.
@@ -73,34 +82,72 @@ export default function MorphologicalXRay({
   }
 
   return (
-    <section className="border border-[var(--line-hairline)] bg-[var(--bg-surface)]">
+    <section
+      className={
+        embedded
+          ? 'border-t border-[var(--line-hairline)] bg-[var(--bg-surface)]'
+          : 'border border-[var(--line-hairline)] bg-[var(--bg-surface)]'
+      }
+    >
       {/* Толгой ба өнгөний таних тэмдэг */}
-      <div className="px-5 py-3.5 border-b border-[var(--line-hairline)] bg-[var(--bg-subtle)]/40 flex flex-wrap items-center justify-between gap-3">
+      <div
+        className={`${
+          embedded ? 'px-4 py-2.5' : 'px-5 py-3.5'
+        } border-b border-[var(--line-hairline)] bg-[var(--bg-subtle)]/40 flex flex-wrap items-center justify-between gap-2`}
+      >
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-[var(--accent-lapis)]" />
-          <h3 className="font-serif-mn font-bold text-base text-[var(--ink-primary)]">
-            Үгийн бүтцийн задлал ба хэл зүйн тайлбар
+          <h3 className={`font-serif-mn font-bold text-[var(--ink-primary)] ${embedded ? 'text-xs sm:text-sm' : 'text-base'}`}>
+            Үгийн өнгөт задлал ба тайлбар
           </h3>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-          <span className="inline-flex items-center gap-1.5 text-[var(--accent-lapis)]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-lapis)]" />
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+          <span className="inline-flex items-center gap-1 text-[var(--accent-lapis)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-lapis)]" />
             Язгуур
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[var(--accent-gold)]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-gold)]" />
-            Үг бүтээх дагавар
+          <span className="inline-flex items-center gap-1 text-[var(--accent-gold)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-gold)]" />
+            Дагавар
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[var(--accent-seal)]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-seal)]" />
+          <span className="inline-flex items-center gap-1 text-[var(--accent-seal)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-seal)]" />
             Нөхцөл
           </span>
+
+          {embedded && onTogglePin && (
+            <button
+              type="button"
+              onClick={onTogglePin}
+              title={isPinned ? 'Түгжээг тайлах' : 'Энэ үгийг бэхлэх'}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 border text-[11px] cursor-pointer ${
+                isPinned
+                  ? 'bg-[var(--accent-lapis)] text-white border-transparent'
+                  : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--line-hairline)]'
+              }`}
+            >
+              <Pin className="w-3 h-3" />
+              {isPinned ? 'Бэхэлсэн' : 'Бэхлэх'}
+            </button>
+          )}
+          {embedded && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              title="Хаах"
+              aria-label="Хаах"
+              className="inline-flex items-center gap-1 px-2 py-0.5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-muted)] hover:text-[var(--accent-seal)] cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+              Хаах
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Олон үгтэй бол үг сонгох зурвас */}
-      {meaningfulTokens.length > 1 && (
+      {/* Олон үгтэй бол үг сонгох зурвас (зөвхөн тусдаа горимд) */}
+      {!embedded && meaningfulTokens.length > 1 && (
         <div className="px-5 py-2.5 border-b border-[var(--line-hairline)] bg-[var(--bg-canvas)]/60 flex items-center gap-2 overflow-x-auto scroll-parchment">
           <span className="text-xs font-semibold text-[var(--ink-muted)] shrink-0">Шинжлэх үг:</span>
           {meaningfulTokens.map((tok, idx) => {
@@ -126,9 +173,9 @@ export default function MorphologicalXRay({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--line-hairline)]">
-        {/* Зүүн багана */}
-        <div className="lg:col-span-7 p-5 space-y-4">
+      <div className={embedded ? 'divide-y divide-[var(--line-hairline)]' : 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--line-hairline)]'}>
+        {/* Үндсэн бүтцийн хэсэг */}
+        <div className={embedded ? 'p-4 space-y-3' : 'lg:col-span-7 p-5 space-y-4'}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs text-[var(--ink-muted)]">Сонгосон үг ба эгшгийн зохицол</div>
@@ -287,8 +334,8 @@ export default function MorphologicalXRay({
           )}
         </div>
 
-        {/* Баруун багана: Ижил бичлэг ба Утгын тайлбар */}
-        <div className="lg:col-span-5 p-5 space-y-4">
+        {/* Баруун / доод хэсэг: Ижил бичлэг ба Утгын тайлбар */}
+        <div className={embedded ? 'p-4 space-y-3' : 'lg:col-span-5 p-5 space-y-4'}>
           {activeToken.homographs && activeToken.homographs.length > 1 && (
             <div className="p-4 border border-[var(--accent-lapis)]/45 bg-[var(--accent-lapis)]/6 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--accent-lapis)]">
