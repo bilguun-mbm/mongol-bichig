@@ -3,13 +3,36 @@
  * Үүлэн (Cloud) API огт ашиглахгүй, зөвхөн хэрэглэгчийн компьютер дээрх localhost:11434 сервер рүү хандана.
  */
 
+export function getOllamaBaseUrl() {
+  if (
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  ) {
+    return '/ollama-api';
+  }
+  return 'http://localhost:11434';
+}
+
+export async function listLocalOllamaModels() {
+  try {
+    const res = await fetch(`${getOllamaBaseUrl()}/api/tags`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.models)
+      ? data.models.map((m) => m.name).filter(Boolean)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function interpretWithLocalOllama({
   cyrillicText,
   traditionalText,
   galigText,
   focusedWord = null,
-  model = 'qwen2.5:7b',
-  endpoint = 'http://localhost:11434/api/generate',
+  model = 'gemma3:4b',
+  endpoint = `${getOllamaBaseUrl()}/api/generate`,
 }) {
   const targetSection = focusedWord
     ? `Анхаарч буй үг: Кирилл="${focusedWord.cyrillic || focusedWord.coreWord || ''}", Монгол бичиг="${focusedWord.traditional || ''}", Галиг="${focusedWord.galig || ''}"`
@@ -28,7 +51,7 @@ export async function interpretWithLocalOllama({
     .join('\n');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), 45000);
 
   try {
     const res = await fetch(endpoint, {
@@ -60,7 +83,7 @@ export async function interpretWithLocalOllama({
     return {
       ok: false,
       error: aborted
-        ? 'Дотоод Ollama сервер хариу өгөх хугацаа хэтэрлээ (15 сек).'
+        ? 'Дотоод Ollama сервер хариу өгөх хугацаа хэтэрлээ (45 сек).'
         : 'Дотоод Ollama AI (http://localhost:11434) асаагүй байна. Суулгах ба загвар сургах зааврыг ocr_training/AI_GUIDE.md файлаас үзнэ үү.',
     };
   } finally {

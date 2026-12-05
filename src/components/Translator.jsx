@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, Bot, Check, Copy, Eraser, Keyboard, Settings, Sparkles } from 'lucide-react';
 import { NNBSP, translateText } from '../engine/morphology.js';
 import { traditionalToGalig } from '../engine/transliterate.js';
-import { interpretWithLocalOllama } from '../services/localAiService.js';
+import { interpretWithLocalOllama, listLocalOllamaModels } from '../services/localAiService.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 
@@ -38,11 +38,25 @@ export default function Translator({
   const [showGalig, setShowGalig] = useState(true);
   const [convertNumbers, setConvertNumbers] = useState(false);
   const [enableLocalAi, setEnableLocalAi] = useState(false);
-  const [ollamaModel, setOllamaModel] = useState('qwen2.5:7b');
+  const [ollamaModel, setOllamaModel] = useState('gemma3:4b');
+  const [installedModels, setInstalledModels] = useState([]);
   const [aiResult, setAiResult] = useState({ loading: false, text: '', error: '' });
   const [selectedHomographs, setSelectedHomographs] = useState({});
   const [inspectedTokenIdx, setInspectedTokenIdx] = useState(null);
   const [pinnedTokenIdx, setPinnedTokenIdx] = useState(null);
+
+  useEffect(() => {
+    if (!enableLocalAi) return;
+    let cancelled = false;
+    listLocalOllamaModels().then((models) => {
+      if (cancelled || !models.length) return;
+      setInstalledModels(models);
+      setOllamaModel((prev) => (models.includes(prev) ? prev : models[0]));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enableLocalAi]);
 
   const result = useMemo(
     () => translateText(inputText, direction, { convertNumbers }),
@@ -228,7 +242,7 @@ export default function Translator({
       traditionalText: direction === 'cyr-to-trad' ? effectiveOutput : inputText,
       galigText: effectiveGalig,
       focusedWord: activeInspectToken,
-      model: ollamaModel.trim() || 'qwen2.5:7b',
+      model: ollamaModel.trim() || 'gemma3:4b',
     });
     if (res.ok) {
       setAiResult({ loading: false, text: res.response, error: '' });
@@ -358,12 +372,26 @@ export default function Translator({
             {enableLocalAi && (
               <label className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
                 <span>Загвар:</span>
-                <input
-                  type="text"
-                  value={ollamaModel}
-                  onChange={(e) => setOllamaModel(e.target.value)}
-                  className="px-2 py-0.5 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] w-28 text-xs focus:outline-none"
-                />
+                {installedModels.length > 0 ? (
+                  <select
+                    value={ollamaModel}
+                    onChange={(e) => setOllamaModel(e.target.value)}
+                    className="px-2 py-0.5 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] text-xs focus:outline-none cursor-pointer"
+                  >
+                    {installedModels.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={ollamaModel}
+                    onChange={(e) => setOllamaModel(e.target.value)}
+                    className="px-2 py-0.5 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] w-28 text-xs focus:outline-none"
+                  />
+                )}
               </label>
             )}
           </div>
@@ -644,7 +672,7 @@ export default function Translator({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
                   <Bot className="w-4 h-4 text-[var(--accent-lapis)]" />
-                  Дотоод AI тайлбарлагч ({ollamaModel || 'qwen2.5:7b'})
+                  Дотоод AI тайлбарлагч ({ollamaModel || 'gemma3:4b'})
                 </div>
                 <button
                   type="button"

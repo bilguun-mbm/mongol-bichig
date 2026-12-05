@@ -4,6 +4,7 @@
 """
 
 import argparse
+import inspect
 import json
 from pathlib import Path
 from typing import List, Tuple
@@ -98,17 +99,22 @@ def export_onnx(model: nn.Module, out_path: Path):
     model.eval()
     dummy = torch.randn(1, 1, 32, 256, dtype=torch.float32)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    export_kwargs = {
+        "input_names": ["input"],
+        "output_names": ["logits"],
+        "dynamic_axes": {
+            "input": {0: "batch", 3: "width"},
+            "logits": {0: "time", 1: "batch"},
+        },
+        "opset_version": 17,
+    }
+    if "dynamo" in inspect.signature(torch.onnx.export).parameters:
+        export_kwargs["dynamo"] = False
     torch.onnx.export(
         model,
         dummy,
         str(out_path),
-        input_names=["input"],
-        output_names=["logits"],
-        dynamic_axes={
-            "input": {0: "batch", 3: "width"},
-            "logits": {0: "time", 1: "batch"},
-        },
-        opset_version=17,
+        **export_kwargs,
     )
     print(f"ONNX загвар хадгалагдлаа: {out_path}")
 
