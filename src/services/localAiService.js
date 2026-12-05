@@ -82,11 +82,15 @@ export async function interpretWithLocalOllama({
     };
   } catch (err) {
     const aborted = err?.name === 'AbortError';
+    const isHttpsRemote =
+      typeof window !== 'undefined' && window.location.protocol === 'https:';
     return {
       ok: false,
       error: aborted
         ? 'Дотоод Ollama сервер хариу өгөх хугацаа хэтэрлээ (120 сек).'
-        : 'Дотоод Ollama AI (http://localhost:11434) асаагүй байна. Суулгах ба загвар сургах зааврыг ocr_training/AI_GUIDE.md файлаас үзнэ үү.',
+        : isHttpsRemote
+          ? 'Вэб хувилбар (HTTPS) дээр орчуулга ба 64px OCR бүхэлдээ хөтөч дотор ажиллана. Харин Ollama AI нь зөвхөн өөрийн компьютер дээр localhost (http://localhost:11434) асаалттай үед эсвэл гарал үүслийн зөвшөөрөл (OLLAMA_ORIGINS) олгосон үед холбогдоно.'
+          : 'Дотоод Ollama AI (http://localhost:11434) асаагүй байна. Суулгах ба загвар сургах зааврыг ocr_training/AI_GUIDE.md файлаас үзнэ үү.',
     };
   } finally {
     clearTimeout(timer);

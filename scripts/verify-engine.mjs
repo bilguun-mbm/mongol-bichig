@@ -165,6 +165,14 @@ check('Galig transliteration, digit conversion & Kimo test sentence', () => {
   assert.ok(q4.outputText.includes('ᠯᠤᠭ᠎ᠠ'));
   assert.ok(q4.outputText.includes('ᠠᠳᠠᠯᠢ'));
   assert.ok(q4.outputText.includes('ᠲᠥᠭᠡᠷᠢᠭᠰᠡᠨ'));
+
+  // Уламжлалт -> Кирилл (дифтонг, нөхцөл, залгах дүрэм)
+  assert.equal(translateText('ᠢᠷᠡᠭᠰᠡᠨ', 'trad-to-cyr').outputText, 'ирсэн');
+  assert.equal(translateText(`ᠤᠩᠰᠢᠬᠤ${NNBSP}ᠨᠢ`, 'trad-to-cyr').outputText, 'унших нь');
+  assert.equal(translateText(`ᠠᠶᠢᠮᠠᠭ${NNBSP}ᠤᠨ`, 'trad-to-cyr').outputText, 'аймгийн');
+  assert.equal(translateText('ᠰᠤᠷᠤᠭᠴᠢᠳ', 'trad-to-cyr').outputText, 'сурагчид');
+  assert.equal(translateText('ᠪᠠᠶᠢᠭᠠᠯᠢ', 'trad-to-cyr').outputText, 'байгаль');
+  assert.equal(translateText(`ᠨᠣᠮ${NNBSP}ᠳᠤ`, 'trad-to-cyr').outputText, 'номд');
 });
 
 // 6b. Олон өгүүлбэр ба цогцолбор (Paragraph + Mongolian punctuation)
@@ -201,7 +209,18 @@ check('Reading passages (65 unique) & Medle curriculum (Grades 6-12)', () => {
 
   const medle = JSON.parse(fs.readFileSync(path.resolve('src/data/medle_curriculum.json'), 'utf8'));
   assert.equal(medle.grades.length, 7);
-  assert.ok(medle.grades.some((g) => g.url === 'https://medle.mn/textbook/7/359'));
+  const expectedMedleUrls = [
+    'https://medle.mn/textbook/6/356',
+    'https://medle.mn/textbook/7/359',
+    'https://medle.mn/textbook/8/315',
+    'https://medle.mn/textbook/9/330',
+    'https://medle.mn/textbook/10/265',
+    'https://medle.mn/textbook/11/277',
+    'https://medle.mn/textbook/12/337',
+  ];
+  for (const url of expectedMedleUrls) {
+    assert.ok(medle.grades.some((g) => g.url === url), `Missing verified Medle URL ${url}`);
+  }
   assert.ok(medle.toothCountingItems.length >= 10);
   assert.ok(medle.suffixBuilderItems.length >= 8);
   assert.ok(medle.devsgerSortItems.length >= 10);
@@ -227,6 +246,10 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   const post = postprocessMongolianText('ᠮᠤᠩᠭᠤᠯ');
   assert.equal(post.traditionalText, 'ᠮᠣᠩᠭᠤᠯ');
   assert.equal(post.cyrillicText, 'монгол');
+
+  // Цэг ба с/х ойролцоо тэмдэгтийн залруулга
+  const confusablePost = postprocessMongolianText(`ᠬᠣᠭᠭᠤᠷ${NNBSP}ᠤᠨ ᠡᠬᠡᠰᠦ`);
+  assert.equal(confusablePost.traditionalText, `ᠬᠣᠩᠭᠤᠷ${NNBSP}ᠤᠨ ᠡᠯᠡᠰᠦ`);
 
   // CTC greedy decoder sanity test
   const numClasses = charset.length;

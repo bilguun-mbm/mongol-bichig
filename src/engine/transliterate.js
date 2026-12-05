@@ -206,13 +206,40 @@ const TRAD_TO_CYR_BASE = {
 export function traditionalToCyrillicRuleBased(tradWord) {
   if (!tradWord) return '';
   const harmony = detectTraditionalHarmony(tradWord);
-  const cleaned = tradWord.replace(/[\u180B-\u180F]/g, '');
+  // FVS (U+180B..U+180D, U+180F)-г цэвэрлэж, U+1889 (Галиг г)->ᠭ, MVS (U+180E)-г хадгалж шалгана
+  const raw = tradWord
+    .replace(/[\u180B-\u180D\u180F]/g, '')
+    .replace(/\u1889/g, '\u182D');
+  const cleaned = raw.replace(/\u180E/g, '');
+  if (!cleaned) return '';
+
+  const firstVowelMatch = [...cleaned].find((c) => TRAD_VOWELS.has(c));
+  const initialLabialO = firstVowelMatch === '\u1823';
+  const initialLabialOe = firstVowelMatch === '\u1825';
   let out = '';
 
   for (let i = 0; i < cleaned.length; i++) {
     const ch = cleaned[i];
     const next = cleaned[i + 1] || '';
     const next2 = cleaned[i + 2] || '';
+
+    // Хос эгшиг: V + ᠶ + ᠢ -> ай, ой, уй, эй, өй, үй
+    if (next === '\u1836' && next2 === '\u1822') {
+      const diphMap = {
+        '\u1820': 'ай',
+        '\u1823': 'ой',
+        '\u1824': initialLabialO ? 'ой' : 'уй',
+        '\u1821': 'эй',
+        '\u1825': 'өй',
+        '\u1826': initialLabialOe ? 'өй' : 'үй',
+        '\u1822': 'ий',
+      };
+      if (diphMap[ch]) {
+        out += diphMap[ch];
+        i += 2;
+        continue;
+      }
+    }
 
     // ᠶ + эгшиг -> я, ё, е, ю
     if (ch === '\u1836') {
@@ -224,13 +251,32 @@ export function traditionalToCyrillicRuleBased(tradWord) {
       if (next === '\u1822' && i > 0) { out += 'й'; continue; }
     }
 
-    // V-г-V урт эгшиг сэргээлт (жишээ нь агу -> уу, эгү -> үү)
+    // V-г-V ба V-б-V урт эгшиг сэргээлт
     if (ch === '\u1820' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
     if (ch === '\u1821' && next === '\u182D' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
+    if (ch === '\u1821' && next === '\u182A' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
     if (ch === '\u1820' && next === '\u182D' && next2 === '\u1824') { out += 'уу'; i += 2; continue; }
-    if (ch === '\u1821' && next === '\u182D' && next2 === '\u1826') { out += 'үү'; i += 2; continue; }
-    if (ch === '\u1823' && next === '\u182D' && next2 === '\u1823') { out += 'оо'; i += 2; continue; }
-    if (ch === '\u1825' && next === '\u182D' && next2 === '\u1825') { out += 'өө'; i += 2; continue; }
+    if ((ch === '\u1821' || ch === '\u1822') && next === '\u182D' && next2 === '\u1826') { out += 'үү'; i += 2; continue; }
+    if (ch === '\u1823' && next === '\u182D' && (next2 === '\u1823' || next2 === '\u1824')) { out += 'оо'; i += 2; continue; }
+    if (ch === '\u1823' && next === '\u182D' && next2 === '\u1820') { out += 'оо'; i += 2; continue; }
+    if (ch === '\u1825' && next === '\u182D' && (next2 === '\u1825' || next2 === '\u1826' || next2 === '\u1821')) { out += 'өө'; i += 2; continue; }
+
+    // ᠩ (нг): ᠭ/ᠬ-ийн өмнө эсвэл үгийн төгсгөлд богино «н» (жишээ: хонгор, тунгалаг)
+    if (ch === '\u1829') {
+      if (!next || next === '\u182D' || next === '\u182C') {
+        out += 'н';
+      } else {
+        out += 'нг';
+      }
+      continue;
+    }
+
+    // Олон үет үгийн эцсийн ᠯᠢ -> ль (байгаль, сургууль, хууль)
+    if (ch === '\u182F' && next === '\u1822' && i + 1 === cleaned.length - 1 && i >= 2) {
+      out += 'ль';
+      i++;
+      continue;
+    }
 
     // ᠰᠢ -> ши
     if (ch === '\u1830' && next === '\u1822') {
@@ -245,12 +291,27 @@ export function traditionalToCyrillicRuleBased(tradWord) {
       continue;
     }
 
+    // Уруулын эгшгийн зохицол сэргээх (хоёрдугаар үеэс хойших у/ү -> о/ө)
+    if (ch === '\u1824' && initialLabialO && out.length > 0) {
+      out += 'о';
+      continue;
+    }
+    if (ch === '\u1826' && initialLabialOe && out.length > 0) {
+      out += 'ө';
+      continue;
+    }
+
     const mapped = TRAD_TO_CYR_BASE[ch];
     if (mapped) {
       out += mapped;
     } else if (harmony === 'эр' || harmony === 'эм') {
       out += ch;
     }
+  }
+
+  // Орхиц (MVS \u180E)-оор төгссөн бол эцсийн балархай эгшиг «а/э»-г хасна (жишээ: ᠨᠡᠷ᠎ᠡ -> нэр, ᠰᠠᠷ᠎ᠠ -> сар)
+  if (/\u180E[\u1820\u1821]$/.test(raw) && out.length >= 2 && /[аэ]$/.test(out)) {
+    out = out.slice(0, -1);
   }
 
   return out;

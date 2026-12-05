@@ -29,6 +29,7 @@ const FONT_STYLE_ITEMS = [
   { id: 'print', label: 'Хэвлэмэл' },
   { id: 'classic', label: 'Сонгодог' },
   { id: 'brush', label: 'Бийр', icon: Sparkles },
+  { id: 'dashtseden', label: 'Дашцэдэн', icon: Feather },
 ];
 
 export default function Header({

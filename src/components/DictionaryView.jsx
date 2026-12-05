@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, BookOpen, GitBranch, History, Search } from 'lucide-react';
 import irregulars from '../data/irregulars.json' with { type: 'json' };
 import dictionary from '../data/dictionary.json' with { type: 'json' };
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const FILTERS = [
   { id: 'all', label: 'Бүх үгс' },
@@ -54,12 +55,7 @@ export default function DictionaryView({ fontStyle, onSendToTranslator }) {
     );
   }, [query]);
 
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   return (
     <div className="space-y-6">

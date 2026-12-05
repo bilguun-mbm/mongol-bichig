@@ -107,8 +107,8 @@ export async function runMongolianOcrPipeline(source, options = {}) {
 export function generateSampleOcrDataUrl(words, mode = 'noto', blurPx = 0) {
   const lines = Array.isArray(words) ? words : [words];
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(280, 78 * lines.length + 80);
-  canvas.height = 410;
+  canvas.width = Math.max(300, 92 * lines.length + 80);
+  canvas.height = 420;
   const ctx = canvas.getContext('2d');
 
   ctx.fillStyle = '#FBF8F1';
@@ -133,9 +133,9 @@ export function generateSampleOcrDataUrl(words, mode = 'noto', blurPx = 0) {
 
   lines.forEach((lineText, colIdx) => {
     ctx.fillStyle = mode === 'blue_mixed' && colIdx === 0 ? '#1D4E89' : '#1A1612';
-    const x = 62 + colIdx * 76;
+    const x = 70 + colIdx * 92;
     const tokens = lineText.split(' ');
-    let yCursor = mode === 'blue_mixed' ? 54 : 26;
+    let yCursor = mode === 'blue_mixed' ? 54 : 28;
     for (const tok of tokens) {
       ctx.save();
       ctx.translate(x, yCursor);
@@ -143,7 +143,7 @@ export function generateSampleOcrDataUrl(words, mode = 'noto', blurPx = 0) {
       ctx.fillText(tok, 0, 0);
       const metrics = ctx.measureText(tok);
       ctx.restore();
-      yCursor += Math.max(46, Math.ceil(metrics.width) + 26);
+      yCursor += Math.max(32, Math.ceil(metrics.width) + 12);
     }
   });
 

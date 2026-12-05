@@ -4,31 +4,87 @@ import { NNBSP, translateText } from '../engine/morphology.js';
 import { normalizeTraditionalVisual } from '../engine/transliterate.js';
 
 const canonicalByVisual = new Map();
+const canonicalExactSet = new Set();
+const canonicalRoots = [];
+
+function registerCanonical(tradWord, harmony, meaning) {
+  if (!tradWord || tradWord.includes(NNBSP)) return;
+  canonicalExactSet.add(tradWord);
+  const vk = normalizeTraditionalVisual(tradWord);
+  if (!canonicalByVisual.has(vk)) {
+    canonicalByVisual.set(vk, { traditional: tradWord, harmony, meaning });
+    canonicalRoots.push({ traditional: tradWord, vk, harmony, meaning });
+  }
+}
 
 for (const item of irregulars) {
-  const vk = normalizeTraditionalVisual(item.traditional);
-  if (!canonicalByVisual.has(vk)) {
-    canonicalByVisual.set(vk, { traditional: item.traditional, harmony: item.harmony, meaning: item.meaning });
-  }
+  registerCanonical(item.traditional, item.harmony, item.meaning);
   if (item.obliqueTraditional) {
-    const ovk = normalizeTraditionalVisual(item.obliqueTraditional);
-    if (!canonicalByVisual.has(ovk)) {
-      canonicalByVisual.set(ovk, { traditional: item.obliqueTraditional, harmony: item.harmony, meaning: item.meaning });
-    }
+    registerCanonical(item.obliqueTraditional, item.harmony, item.meaning);
   }
 }
 
 for (const item of dictionary.words) {
-  const vk = normalizeTraditionalVisual(item.traditional);
-  if (!canonicalByVisual.has(vk)) {
-    canonicalByVisual.set(vk, { traditional: item.traditional, harmony: item.harmony, meaning: item.meaning });
-  }
+  registerCanonical(item.traditional, item.harmony, item.meaning);
   if (item.obliqueTraditional) {
-    const ovk = normalizeTraditionalVisual(item.obliqueTraditional);
-    if (!canonicalByVisual.has(ovk)) {
-      canonicalByVisual.set(ovk, { traditional: item.obliqueTraditional, harmony: item.harmony, meaning: item.meaning });
+    registerCanonical(item.obliqueTraditional, item.harmony, item.meaning);
+  }
+}
+
+// Цэг болон дүрсийн хувьд ойролцоо үсгүүдийн залруулах хослол (ж: ᠭ↔ᠬ, ᠨ↔ᠠ/ᠡ, ᠱ↔ᠰ, ᠰ↔ᠬ, ᠯ↔ᠬ, ᠭ↔ᠩ, ᠳ↔ᠲ)
+const CONFUSABLE_PAIRS = [
+  ['\u182D', '\u182C'], // ᠭ ↔ ᠬ (2 цэгтэй г / цэггүй х)
+  ['\u182C', '\u182D'],
+  ['\u1828', '\u1820'], // ᠨ ↔ ᠠ (1 цэгтэй н / а)
+  ['\u1820', '\u1828'],
+  ['\u1828', '\u1821'], // ᠨ ↔ ᠡ (1 цэгтэй н / э)
+  ['\u1821', '\u1828'],
+  ['\u1831', '\u1830'], // ᠱ ↔ ᠰ (2 цэгтэй ш / с)
+  ['\u1830', '\u1831'],
+  ['\u1830', '\u182C'], // ᠰ ↔ ᠬ (с / х андуурал)
+  ['\u182C', '\u1830'],
+  ['\u182F', '\u182C'], // л ↔ х (шилбэ / х)
+  ['\u182C', '\u182F'],
+  ['\u182D', '\u1829'], // ᠭ ↔ ᠩ (нг / г андуурал)
+  ['\u1829', '\u182D'],
+  ['\u1833', '\u1832'], // ᠳ ↔ ᠲ
+  ['\u1832', '\u1833'],
+  ['\u1823', '\u1824'], // ᠣ ↔ ᠤ
+  ['\u1824', '\u1823'],
+  ['\u1825', '\u1826'], // ᠥ ↔ ᠦ
+  ['\u1826', '\u1825'],
+];
+
+const CONFUSABLE_MAP = new Map();
+for (const [a, b] of CONFUSABLE_PAIRS) {
+  if (!CONFUSABLE_MAP.has(a)) CONFUSABLE_MAP.set(a, []);
+  CONFUSABLE_MAP.get(a).push(b);
+}
+
+/**
+ * Ганц тэмдэгт эсвэл цэг/с-х андуурлаар толины үндэстэй таарах эсэхийг шалгах
+ */
+function findConfusableRootMatch(rootTrad) {
+  if (!rootTrad || rootTrad.length < 3) return null;
+  const vk = normalizeTraditionalVisual(rootTrad);
+  if (canonicalByVisual.has(vk)) return canonicalByVisual.get(vk);
+
+  const chars = [...rootTrad];
+  for (let i = 0; i < chars.length; i++) {
+    const alts = CONFUSABLE_MAP.get(chars[i]);
+    if (!alts) continue;
+    for (const altCh of alts) {
+      const trial = chars.slice(0, i).join('') + altCh + chars.slice(i + 1).join('');
+      if (canonicalExactSet.has(trial)) {
+        return canonicalByVisual.get(normalizeTraditionalVisual(trial));
+      }
+      const trialVk = normalizeTraditionalVisual(trial);
+      if (canonicalByVisual.has(trialVk)) {
+        return canonicalByVisual.get(trialVk);
+      }
     }
   }
+  return null;
 }
 
 /**
@@ -37,7 +93,6 @@ for (const item of dictionary.words) {
 export function normalizeMongolianUnicode(text) {
   if (!text) return '';
 
-  // Menksoft PUA зарим үндсэн тэмдэгтүүдийг стандарт Юникод руу буулгах
   const menksoftRanges = [
     [/[\uE264-\uE26B]/g, '\u1820'], // a
     [/[\uE26C-\uE273]/g, '\u1821'], // e
@@ -70,13 +125,16 @@ export function normalizeMongolianUnicode(text) {
   // Давхардсан FVS хасах, салсан нөхцөлийн өмнөх жирийн зайг NNBSP (U+202F) болгох
   out = out
     .replace(/([\u180B-\u180D\u180F]){2,}/g, '$1')
-    .replace(/ (\u1824\u1828|\u1826\u1828|\u1836\u1822\u1828|\u1820\u1834\u1820|\u1821\u1834\u1821|\u1832\u1820\u1822|\u1832\u1821\u1822)(?=[ \n\r]|$)/g, `${NNBSP}$1`);
+    .replace(
+      / (\u1824\u1828|\u1826\u1828|\u1836\u1822\u1828|\u1822\u1828|\u1824|\u1826|\u1833\u1824|\u1833\u1826|\u1832\u1824|\u1832\u1826|\u1820\u1834\u1820|\u1821\u1834\u1821|\u1832\u1820\u1822|\u1832\u1821\u1822|\u1824\u1833|\u1826\u1833|\u1828\u1822)(?=[ \u1802\u1803\n\r]|$)/g,
+      `${NNBSP}$1`
+    );
 
   return out;
 }
 
 /**
- * 5-р шат: Толь бичиг ба эгшиг зохицлоор ижил дүрст (a/e, o/u, t/d) үгийг засах
+ * 5-р шат: Толь бичиг ба эгшиг зохицлоор ижил дүрст (a/e, o/u, t/d) ба цэг / с-х андуурлыг засах
  */
 export function postprocessMongolianText(rawTradText) {
   const normalized = normalizeMongolianUnicode(rawTradText);
@@ -90,17 +148,39 @@ export function postprocessMongolianText(rawTradText) {
       continue;
     }
 
-    const vk = normalizeTraditionalVisual(part);
-    const match = canonicalByVisual.get(vk);
-    if (match && match.traditional !== part) {
-      corrections.push({
-        raw: part,
-        fixed: match.traditional,
-        reason: `Эгшиг зохицол ба толиор залруулав (${match.harmony} үг)`,
-      });
-      fixedParts.push(match.traditional);
+    // Цэг таслал ба NNBSP-ээр салсан нөхцөлийг түр салгаж үндсэн дээр нь засна
+    const pMatch = part.match(/^([\u1802-\u1805.,?!:;]*)(.+?)([\u1802-\u1805.,?!:;]*)$/);
+    const leadP = pMatch ? pMatch[1] : '';
+    const core = pMatch ? pMatch[2] : part;
+    const trailP = pMatch ? pMatch[3] : '';
+
+    const sub = core.split(NNBSP);
+    const rootPart = sub[0];
+    const suffixTail = sub.length > 1 ? NNBSP + sub.slice(1).join(NNBSP) : '';
+
+    const vk = normalizeTraditionalVisual(rootPart);
+    const exactOrVisual = canonicalByVisual.get(vk);
+    if (exactOrVisual) {
+      if (exactOrVisual.traditional !== rootPart) {
+        corrections.push({
+          raw: rootPart,
+          fixed: exactOrVisual.traditional,
+          reason: `Эгшиг зохицол ба толиор залруулав (${exactOrVisual.harmony} үг)`,
+        });
+      }
+      fixedParts.push(leadP + exactOrVisual.traditional + suffixTail + trailP);
     } else {
-      fixedParts.push(part);
+      const confMatch = findConfusableRootMatch(rootPart);
+      if (confMatch && confMatch.traditional !== rootPart) {
+        corrections.push({
+          raw: rootPart,
+          fixed: confMatch.traditional,
+          reason: 'Цэг болон төстэй зурлага (с/х, г/х, н/а)-аар толиос залруулав',
+        });
+        fixedParts.push(leadP + confMatch.traditional + suffixTail + trailP);
+      } else {
+        fixedParts.push(part);
+      }
     }
   }
 

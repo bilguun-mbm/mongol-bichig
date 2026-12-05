@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Volume2 } from 'lucide-react';
 import lettersData from '../data/letters.json' with { type: 'json' };
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const VOWEL_COLS = [
   { key: 'а', trad: 'ᠠ', label: 'А (эр)' },
@@ -37,12 +38,7 @@ export default function SyllableMatrix({ fontStyle }) {
     );
   }, [consonants, query]);
 
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   function getSyllableCyrillic(consCyr, vowelKey) {
     const base = consCyr.split('/')[0].split('(')[0].trim().toLowerCase();

@@ -5,6 +5,7 @@ import { traditionalToGalig } from '../engine/transliterate.js';
 import { interpretWithLocalOllama, listLocalOllamaModels } from '../services/localAiService.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const QUICK_EXAMPLES = [
   { group: 'Уламжлалт', items: ['монгол', 'дээл', 'түүх', 'уул', 'хаан', 'нүүр', 'сүү', 'баатар', 'ерөөл'] },
@@ -253,12 +254,7 @@ export default function Translator({
 
   const sizeClass =
     textSize === 'xl' ? 'text-4xl' : textSize === 'lg' ? 'text-3xl' : 'text-2xl';
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   return (
     <div className="space-y-6">
@@ -547,7 +543,9 @@ export default function Translator({
 
           <div
             className={`p-5 min-h-[260px] max-h-[380px] overflow-x-auto overflow-y-hidden scroll-parchment ${
-              direction === 'cyr-to-trad' && fontStyle === 'brush' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/55'
+              direction === 'cyr-to-trad' && (fontStyle === 'brush' || fontStyle === 'dashtseden')
+                ? 'calligraphy-paper'
+                : 'bg-[var(--bg-canvas)]/55'
             }`}
           >
             {effectiveOutput.trim() ? (

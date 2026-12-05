@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Award, CheckCircle2, Flame, RotateCcw, XCircle } from 'lucide-react';
 import quizData from '../data/quiz.json' with { type: 'json' };
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const CATEGORIES = [
   { id: 'all', label: 'Бүгд' },
@@ -25,12 +26,7 @@ export default function ErrorSpotter({ fontStyle }) {
   }, [category]);
 
   const currentQ = questions[currentIdx] || questions[0];
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   function resetQuiz(nextCategory = category) {
     setCategory(nextCategory);

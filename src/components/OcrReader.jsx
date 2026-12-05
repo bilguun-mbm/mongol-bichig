@@ -23,6 +23,7 @@ import {
 import { translateText } from '../engine/morphology.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const SAMPLE_COLUMNS = ['ᠮᠣᠩᠭᠤᠯ ᠤᠯᠤᠰ ᠤᠨ', 'ᠲᠡᠦᠬᠡ ᠪᠠ ᠰᠣᠶᠤᠯ'];
 
@@ -55,12 +56,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
     };
   }, []);
 
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   async function processImageSrc(srcUrl, customModel = onnxModel) {
     setPreviewUrl(srcUrl);

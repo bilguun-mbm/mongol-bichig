@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GripVertical, Layers, Sparkles } from 'lucide-react';
 import lettersData from '../data/letters.json' with { type: 'json' };
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const POSITIONS = [
   { id: 'initial', label: 'Эхэн', desc: 'Үгийн эхэнд орсон хэлбэр' },
@@ -32,12 +33,7 @@ export default function LetterLab({ fontStyle }) {
   const letter = lettersData.letters.find((l) => l.id === selectedId) || lettersData.letters[0];
   const activeStrokes = letter.strokes[position] || [];
   const currentExample = letter.examples[position];
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   function handleSelectLetter(id) {
     setSelectedId(id);

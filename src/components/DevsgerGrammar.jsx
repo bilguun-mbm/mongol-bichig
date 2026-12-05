@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Info, Sparkles } from 'lucide-react';
 import grammarRules from '../data/grammar_rules.json' with { type: 'json' };
 import { analyzeCyrillicWord } from '../engine/morphology.js';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const SOFT_SET = new Set(['н', 'м', 'л', 'нг']);
 const HARD_SET = new Set(['б', 'в', 'г', 'р', 'с', 'д']);
@@ -13,12 +14,7 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
   const [testWord, setTestWord] = useState('ном');
   const [selectedGroup, setSelectedGroup] = useState('all'); // 'all' | 'soft' | 'hard'
 
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   const wordInspection = useMemo(() => {
     const clean = testWord.trim().toLowerCase();

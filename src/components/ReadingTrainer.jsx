@@ -14,6 +14,7 @@ import {
 import passagesData from '../data/reading_passages.json' with { type: 'json' };
 import WaterFlowTabs from './WaterFlowTabs.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const DURATION_TABS = [
   { id: '30', label: '30 секунд' },
@@ -96,12 +97,7 @@ export default function ReadingTrainer({ fontStyle }) {
     return () => clearInterval(timer);
   }, [status, durationSec]);
 
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   function handleDurationChange(id) {
     const sec = Number(id);

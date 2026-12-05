@@ -15,6 +15,7 @@ import medleData from '../data/medle_curriculum.json' with { type: 'json' };
 import WaterFlowTabs from './WaterFlowTabs.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 import ErrorSpotter from './ErrorSpotter.jsx';
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const GAME_TABS = [
   { id: 'tooth_counter', label: 'Шүд ба Гэдэс тоологч', icon: Gamepad2 },
@@ -38,12 +39,7 @@ export default function CurriculumGames({ fontStyle, onSendToTranslator }) {
 
   const gradeInfo =
     medleData.grades.find((g) => g.grade === selectedGrade) || medleData.grades[1];
-  const fontClass =
-    fontStyle === 'brush'
-      ? 'mongol-font-brush'
-      : fontStyle === 'classic'
-      ? 'mongol-font-classic'
-      : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   function toggleMasteredGrade(gradeNum) {
     const next = masteredGrades.includes(gradeNum)

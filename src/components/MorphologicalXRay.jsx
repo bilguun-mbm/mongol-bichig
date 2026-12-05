@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { lookupWordMeaning } from '../services/lookupService.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
+import { getMongolFontClass } from '../utils/fontClass.js';
 
 const SEGMENT_STYLES = {
   root: {
@@ -66,13 +67,7 @@ export default function MorphologicalXRay({
   }
 
   const activeSegment = activeToken.segments[activeSegIdx] || activeToken.segments[0];
-  const fontClass = fontStyle?.startsWith('mongol-font-')
-    ? fontStyle
-    : fontStyle === 'brush'
-    ? 'mongol-font-brush'
-    : fontStyle === 'classic'
-    ? 'mongol-font-classic'
-    : 'mongol-font-print';
+  const fontClass = getMongolFontClass(fontStyle);
 
   async function handleRemoteSearch() {
     const targetWord = activeToken.stem || activeToken.coreWord || activeToken.input;
