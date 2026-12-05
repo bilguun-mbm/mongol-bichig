@@ -194,3 +194,88 @@ export async function interpretWithLocalOllama({
     clearTimeout(timer);
   }
 }
+
+/**
+ * 4 хатуу дүрэмтэй OCR текст цэвэрлэгч ба орчуулагч (Хөтчийн AI эсвэл Дотоод Ollama)
+ */
+export async function refineOcrWithAi({
+  rawTraditional,
+  rawCyrillic,
+  mode = 'browser',
+  model = 'gemma3:4b',
+  onProgress = null,
+}) {
+  const strictPrompt = [
+    'You are an expert Mongolian OCR and translation assistant. Clean and translate the OCR text accurately.',
+    'STRICT RULES:',
+    '1. SCRIPT: Output all Mongolian text strictly in standard Mongolian Cyrillic (including Ө, Ү, С, М). NEVER output Latin transliteration (галиг).',
+    '2. LINE CONTINUITY: Treat the text as continuous sentences with proper punctuation (dots and commas). Automatically merge words or suffixes that were split across line breaks.',
+    '3. HANDWRITING & LEGIBILITY: If the extracted text is completely illegible gibberish or unsupported, stop immediately and reply ONLY with: "This text format or handwriting is not supported."',
+    '4. EFFICIENCY: Output ONLY the final cleaned Mongolian Cyrillic text. Do not include greetings, filler, or explanations.',
+    '',
+    `OCR Traditional: ${rawTraditional || ''}`,
+    `OCR Draft Cyrillic: ${rawCyrillic || ''}`,
+  ].join('\n');
+
+  if (mode === 'ollama') {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 120000);
+    try {
+      const res = await fetch(`${getOllamaBaseUrl()}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model,
+          prompt: strictPrompt,
+          stream: false,
+          options: { num_predict: 360, temperature: 0.15 },
+        }),
+      });
+      if (!res.ok) return { ok: false, error: `Ollama HTTP ${res.status}` };
+      const data = await res.json();
+      return { ok: true, response: (data.response || '').trim() };
+    } catch {
+      return { ok: false, error: 'Дотоод Ollama холбогдсонгүй.' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  try {
+    if (!browserGeneratorPromise) {
+      browserGeneratorPromise = (async () => {
+        const mod = await import(/* @vite-ignore */ TRANSFORMERS_CDN);
+        const { pipeline, env } = mod;
+        if (env) env.allowLocalModels = false;
+        const { hasWebGpu } = detectBrowserAiSupport();
+        return pipeline('text-generation', BROWSER_LLM_ID, {
+          dtype: 'q4',
+          device: hasWebGpu ? 'webgpu' : 'wasm',
+          progress_callback: (info) => {
+            if (onProgress) onProgress(info);
+          },
+        });
+      })();
+    }
+    const generator = await browserGeneratorPromise;
+    const out = await generator(
+      [
+        { role: 'system', content: 'Output ONLY clean standard Mongolian Cyrillic sentences with proper punctuation. No filler.' },
+        { role: 'user', content: strictPrompt },
+      ],
+      { max_new_tokens: 280, temperature: 0.15, do_sample: false }
+    );
+    const generated = out?.[0]?.generated_text;
+    const text = Array.isArray(generated)
+      ? generated[generated.length - 1]?.content || ''
+      : String(generated || '');
+    return { ok: true, response: text.trim() };
+  } catch (err) {
+    browserGeneratorPromise = null;
+    return {
+      ok: false,
+      error: `Хөтчийн AI цэвэрлэхэд алдаа гарлаа: ${err?.message || ''}`,
+    };
+  }
+}

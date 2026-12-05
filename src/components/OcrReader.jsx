@@ -11,6 +11,7 @@ import {
   FolderUp,
   RotateCcw,
   ScanText,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import {
@@ -20,7 +21,8 @@ import {
   runMongolianOcrPipeline,
   tryLoadDefaultOnnxModel,
 } from '../ocr/pipeline.js';
-import { translateText } from '../engine/morphology.js';
+import { postprocessMongolianText } from '../ocr/postprocess.js';
+import { listLocalOllamaModels, refineOcrWithAi } from '../services/localAiService.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
@@ -45,6 +47,8 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
 
   const [onnxModel, setOnnxModel] = useState(null);
   const [modelStatusMsg, setModelStatusMsg] = useState('');
+  const [aiRefinedCyr, setAiRefinedCyr] = useState('');
+  const [aiRefining, setAiRefining] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -62,6 +66,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
     setPreviewUrl(srcUrl);
     setLoading(true);
     setOcrResult(null);
+    setAiRefinedCyr('');
 
     try {
       const img = new Image();
@@ -192,7 +197,29 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
     }
   }
 
-  const liveCyrillic = editableTrad ? translateText(editableTrad, 'trad-to-cyr').outputText : '';
+  const liveCyrillic =
+    aiRefinedCyr ||
+    (editableTrad ? postprocessMongolianText(editableTrad, { continuous: true }).cyrillicText : '');
+
+  async function handleAiRefine() {
+    if (!editableTrad.trim() || aiRefining) return;
+    setAiRefining(true);
+    try {
+      const localModels = await listLocalOllamaModels();
+      const useOllama = localModels.length > 0;
+      const res = await refineOcrWithAi({
+        rawTraditional: editableTrad,
+        rawCyrillic: liveCyrillic,
+        mode: useOllama ? 'ollama' : 'browser',
+        model: useOllama ? localModels[0] : 'gemma3:4b',
+      });
+      if (res.ok && res.response) {
+        setAiRefinedCyr(res.response);
+      }
+    } finally {
+      setAiRefining(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -407,9 +434,11 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
               <h3 className="font-serif-mn text-lg font-bold text-[var(--accent-seal)]">
                 {ocrResult.message}
               </h3>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Тод байдлын оноо: {ocrResult.sharpnessScore ?? 0}%. Ирмэг тод, дижитал эсвэл сайн фокустай зураг илгээнэ үү.
-              </p>
+              {ocrResult.errorType !== 'unsupported' && (
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  Тод байдлын оноо: {ocrResult.sharpnessScore ?? 0}%. Ирмэг тод, дижитал эсвэл сайн фокустай зураг илгээнэ үү.
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-5">
@@ -486,7 +515,10 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                   </div>
                   <textarea
                     value={editableTrad}
-                    onChange={(e) => setEditableTrad(e.target.value)}
+                    onChange={(e) => {
+                      setAiRefinedCyr('');
+                      setEditableTrad(e.target.value);
+                    }}
                     rows={3}
                     aria-label="Засварлах Юникод Монгол бичиг"
                     className="w-full p-2.5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-sm mongol-inline text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-lapis)]"
@@ -494,9 +526,20 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                 </div>
 
                 <div className="space-y-2 flex flex-col">
-                  <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                    Кирилл хөрвүүлэлт:
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                      Кирилл хөрвүүлэлт:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleAiRefine}
+                      disabled={!editableTrad || aiRefining}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 border border-[var(--accent-jade)]/50 bg-[var(--bg-canvas)] text-[11px] font-semibold text-[var(--accent-jade)] hover:bg-[var(--accent-jade)]/10 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      {aiRefining ? 'AI цэвэрлэж байна...' : 'AI цэвэрлэх'}
+                    </button>
+                  </div>
                   <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] flex-1 text-base font-medium text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed min-h-[170px]">
                     {liveCyrillic}
                   </div>

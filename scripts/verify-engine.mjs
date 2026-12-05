@@ -300,6 +300,16 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   const confusablePost = postprocessMongolianText(`ᠬᠣᠭᠭᠤᠷ${NNBSP}ᠤᠨ ᠡᠬᠡᠰᠦ`);
   assert.equal(confusablePost.traditionalText, `ᠬᠣᠩᠭᠤᠷ${NNBSP}ᠤᠨ ᠡᠯᠡᠰᠦ`);
 
+  // 4 хатуу OCR дүрэм: Бирга/Али-Гали цэвэрлэлт, мөр хоорондын нөхцөл нэгтгэлт, уншигдах чадварын шүүлт
+  const splitLinePost = postprocessMongolianText(`᠀ ᠮᠣᠩᠭᠤᠯ\n${NNBSP}ᠤᠨ ᠤᠯᠤᠰ᠃`);
+  assert.equal(splitLinePost.traditionalText, `ᠮᠣᠩᠭᠤᠯ${NNBSP}ᠤᠨ ᠤᠯᠤᠰ᠃`);
+  assert.equal(splitLinePost.cyrillicText, 'Монголын улс.');
+  assert.equal(splitLinePost.legibility.supported, true);
+
+  const gibberishPost = postprocessMongolianText('᠀ᡃ᠅ ᠺᠺᠺᠺ');
+  assert.equal(gibberishPost.legibility.supported, false);
+  assert.equal(gibberishPost.legibility.unsupportedMessage, 'This text format or handwriting is not supported.');
+
   // CTC greedy decoder sanity test
   const numClasses = charset.length;
   const idxN = charset.indexOf('ᠨ');

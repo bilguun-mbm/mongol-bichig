@@ -74,8 +74,21 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     matchedWords = rawRecog.matchedWords;
   }
 
-  // 5-р шат: Юникод ба эгшиг зохицлын дараах боловсруулалт
-  const post = postprocessMongolianText(rawRecog.traditionalText);
+  // 5-р шат: Юникод, үргэлжилсэн өгүүлбэр, уншигдах чадвар ба эгшиг зохицлын боловсруулалт
+  const post = postprocessMongolianText(rawRecog.traditionalText, {
+    continuous: true,
+    confidence: rawRecog.confidence,
+  });
+
+  if (post.legibility && !post.legibility.supported) {
+    return {
+      ok: false,
+      errorType: 'unsupported',
+      isBlurry: false,
+      sharpnessScore: prep.sharpness.sharpnessScore,
+      message: post.legibility.unsupportedMessage,
+    };
+  }
 
   const wordsWithCyr = matchedWords.map((mw) => ({
     ...mw,
