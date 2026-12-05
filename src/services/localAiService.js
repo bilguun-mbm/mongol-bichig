@@ -35,23 +35,21 @@ export async function interpretWithLocalOllama({
   endpoint = `${getOllamaBaseUrl()}/api/generate`,
 }) {
   const targetSection = focusedWord
-    ? `Анхаарч буй үг: Кирилл="${focusedWord.cyrillic || focusedWord.coreWord || ''}", Монгол бичиг="${focusedWord.traditional || ''}", Галиг="${focusedWord.galig || ''}"`
+    ? `Сонгосон үг: «${focusedWord.cyrillic || focusedWord.coreWord || ''}» (Галиг: «${focusedWord.galig || ''}»).`
     : '';
 
   const prompt = [
-    'Чи бол Монгол бичиг (Уйгаржин монгол бичиг) болон Монгол хэлний зөв бичих зүйн багш AI.',
-    'Дараах өгүүлбэрийг Монгол хэлээр товч бөгөөд ойлгомжтой тайлбарла:',
-    `Кирилл бичвэр: ${cyrillicText || ''}`,
-    `Үндэсний бичиг (Юникод): ${traditionalText || ''}`,
-    `Галиг: ${galigText || ''}`,
+    'Чи бол Монгол бичиг болон Монгол хэлний зөв бичих зүйн багш.',
+    'Дараах өгүүлбэрийн утга ба зөв бичгийн онцлогийг зөвхөн 3 товч өгүүлбэрээр Монгол хэлээр тайлбарла:',
+    `Өгүүлбэр: ${cyrillicText || ''}`,
+    `Үсэгчилсэн галиг: ${galigText || ''}`,
     targetSection,
-    'Дараах 3 зүйлийг заавал дурд: 1) Ерөнхий утга ба найруулга, 2) Гол үгийн уламжлалт бичлэг ба эгшгийн зохицол (эр/эм, нууц «н», дэвсгэр үсэг), 3) Галиг ба уншлагын анхаарах зүйл.',
   ]
     .filter(Boolean)
     .join('\n');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45000);
+  const timer = setTimeout(() => controller.abort(), 120000);
 
   try {
     const res = await fetch(endpoint, {
@@ -62,6 +60,10 @@ export async function interpretWithLocalOllama({
         model,
         prompt,
         stream: false,
+        options: {
+          num_predict: 220,
+          temperature: 0.3,
+        },
       }),
     });
 
@@ -83,7 +85,7 @@ export async function interpretWithLocalOllama({
     return {
       ok: false,
       error: aborted
-        ? 'Дотоод Ollama сервер хариу өгөх хугацаа хэтэрлээ (45 сек).'
+        ? 'Дотоод Ollama сервер хариу өгөх хугацаа хэтэрлээ (120 сек).'
         : 'Дотоод Ollama AI (http://localhost:11434) асаагүй байна. Суулгах ба загвар сургах зааврыг ocr_training/AI_GUIDE.md файлаас үзнэ үү.',
     };
   } finally {
