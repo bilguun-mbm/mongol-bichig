@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Volume2 } from 'lucide-react';
 import lettersData from '../data/letters.json' with { type: 'json' };
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const VOWEL_COLS = [
   { key: 'а', trad: 'ᠠ', label: 'А (эр)' },
@@ -123,7 +123,10 @@ export default function SyllableMatrix({ fontStyle }) {
           <div className="flex items-center gap-5">
             <div className="w-20 h-24 bg-[var(--bg-canvas)] border border-[var(--line-hairline)] flex items-center justify-center">
               <div className={`mongol-vertical text-4xl ${fontClass}`}>
-                {connectedMode ? `\u200D${selectedCell.trad}\u200D` : selectedCell.trad}
+                {formatMongolForDisplay(
+                  connectedMode ? `\u200D${selectedCell.trad}\u200D` : selectedCell.trad,
+                  fontStyle
+                )}
               </div>
             </div>
             <div className="space-y-1">
@@ -198,7 +201,7 @@ export default function SyllableMatrix({ fontStyle }) {
                         }`}
                       >
                         <span className={`mongol-vertical text-2xl h-12 flex items-center ${fontClass}`}>
-                          {connectedMode ? `\u200D${sylTrad}\u200D` : sylTrad}
+                          {formatMongolForDisplay(connectedMode ? `\u200D${sylTrad}\u200D` : sylTrad, fontStyle)}
                         </span>
                         <span className="text-[11px] font-medium text-[var(--ink-muted)]">{cyrText}</span>
                       </button>

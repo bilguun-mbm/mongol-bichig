@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { lookupWordMeaning } from '../services/lookupService.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const SEGMENT_STYLES = {
   root: {
@@ -205,7 +205,10 @@ export default function MorphologicalXRay({
 
             <div className="px-4 py-2 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] min-h-[84px] flex items-center justify-center">
               <div className={`mongol-vertical text-2xl ${fontClass}`}>
-                {activeToken.direction === 'cyr-to-trad' ? activeToken.output : activeToken.coreWord || activeToken.input}
+                {formatMongolForDisplay(
+                  activeToken.direction === 'cyr-to-trad' ? activeToken.output : activeToken.coreWord || activeToken.input,
+                  fontStyle
+                )}
               </div>
             </div>
           </div>
@@ -243,7 +246,7 @@ export default function MorphologicalXRay({
                       )}
                     </div>
                     <div className={`mongol-vertical text-xl py-1 px-1.5 bg-[var(--bg-surface)] border border-[var(--line-hairline)] ${fontClass}`}>
-                      {seg.traditional.replace(/^\u202F/, '')}
+                      {formatMongolForDisplay(seg.traditional.replace(/^\u202F/, ''), fontStyle)}
                     </div>
                   </button>
                 );
@@ -284,7 +287,7 @@ export default function MorphologicalXRay({
                 <span>→</span>
                 <span className="font-semibold italic">«{activeToken.irregular.transliteration}»</span>
                 <span className={`mongol-vertical text-xl bg-[var(--bg-canvas)] px-2 py-1 border border-[var(--line-hairline)] ${fontClass}`}>
-                  {activeToken.irregular.traditional}
+                  {formatMongolForDisplay(activeToken.irregular.traditional, fontStyle)}
                 </span>
               </div>
               {showHistoricalModal && (
@@ -312,7 +315,7 @@ export default function MorphologicalXRay({
                     <div className="font-bold text-[var(--ink-primary)]">{activeToken.fleetingN.nominativeCyrillic}</div>
                   </div>
                   <div className={`mongol-vertical text-lg ${fontClass}`}>
-                    {activeToken.fleetingN.nominativeTraditional}
+                    {formatMongolForDisplay(activeToken.fleetingN.nominativeTraditional, fontStyle)}
                   </div>
                 </div>
                 <div className="bg-[var(--bg-surface)] p-2.5 border border-[var(--line-hairline)] flex items-center justify-between">
@@ -321,7 +324,7 @@ export default function MorphologicalXRay({
                     <div className="font-bold text-[var(--ink-primary)]">{activeToken.fleetingN.nominativeCyrillic}н-</div>
                   </div>
                   <div className={`mongol-vertical text-lg ${fontClass}`}>
-                    {activeToken.fleetingN.obliqueTraditional}
+                    {formatMongolForDisplay(activeToken.fleetingN.obliqueTraditional, fontStyle)}
                   </div>
                 </div>
               </div>
@@ -365,7 +368,7 @@ export default function MorphologicalXRay({
                         <p className="text-[11px] text-[var(--ink-muted)]">{variant.note}</p>
                       </div>
                       <div className={`mongol-vertical text-2xl px-2 py-1 bg-[var(--bg-canvas)] border border-[var(--line-hairline)] shrink-0 ${fontClass}`}>
-                        {variant.traditional.replace(/^\u202F/, '')}
+                        {formatMongolForDisplay(variant.traditional.replace(/^\u202F/, ''), fontStyle)}
                       </div>
                     </button>
                   );

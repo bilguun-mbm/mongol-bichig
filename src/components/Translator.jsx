@@ -5,7 +5,7 @@ import { traditionalToGalig } from '../engine/transliterate.js';
 import { interpretWithLocalOllama, listLocalOllamaModels } from '../services/localAiService.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const QUICK_EXAMPLES = [
   { group: 'Уламжлалт', items: ['монгол', 'дээл', 'түүх', 'уул', 'хаан', 'нүүр', 'сүү', 'баатар', 'ерөөл'] },
@@ -555,7 +555,11 @@ export default function Translator({
                 >
                   {renderItems.map((item, idx) => {
                     if (!item.isWord) {
-                      return <React.Fragment key={`t-${idx}`}>{item.text}</React.Fragment>;
+                      return (
+                        <React.Fragment key={`t-${idx}`}>
+                          {formatMongolForDisplay(item.text, fontStyle)}
+                        </React.Fragment>
+                      );
                     }
                     const isActive = activeInspectIdx === item.meaningfulIdx;
                     return (
@@ -571,7 +575,7 @@ export default function Translator({
                             : 'hover:bg-[var(--accent-gold)]/15'
                         }`}
                       >
-                        {item.text}
+                        {formatMongolForDisplay(item.text, fontStyle)}
                       </span>
                     );
                   })}
@@ -594,13 +598,13 @@ export default function Translator({
                             type="button"
                             onMouseEnter={() => handleWordHover(mIdx)}
                             onClick={() => handleWordClick(mIdx)}
-                            className={`px-2.5 py-1 border text-base mongol-inline cursor-pointer transition-colors ${
+                            className={`px-2.5 py-1 border text-base mongol-inline ${fontClass} cursor-pointer transition-colors ${
                               isActive
                                 ? 'border-[var(--accent-lapis)] bg-[var(--accent-lapis)]/15 text-[var(--accent-lapis)]'
                                 : 'border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-gold)]'
                             }`}
                           >
-                            {tok.coreWord || tok.input}
+                            {formatMongolForDisplay(tok.coreWord || tok.input, fontStyle)}
                           </button>
                         );
                       })}

@@ -5,23 +5,23 @@ import { MVS, NNBSP } from '../engine/morphology.js';
 export const OCR_FONT_PROFILES = [
   {
     id: 'noto',
-    label: 'Хэвлэмэл (Mongolian Script)',
-    fontCss: "40px 'Mongolian Script', 'Mongolian Baiti', sans-serif",
+    label: 'Хэвлэмэл (Mongolian White)',
+    fontCss: "40px 'Mongolian White', 'Mongolian Baiti', sans-serif",
   },
   {
     id: 'dashtseden',
     label: 'Дашцэдэн (Уран бичлэг)',
-    fontCss: "42px 'Classical Mongolian Dashtseden', 'Mongolian Baiti', cursive",
+    fontCss: "42px 'Mongolian Writing', 'Mongolian Baiti', cursive",
   },
   {
     id: 'baiti',
     label: 'Mongolian Baiti (Сонгодог)',
-    fontCss: "42px 'Mongolian Baiti', 'Mongolian Script', serif",
+    fontCss: "42px 'Mongolian Baiti', 'Mongolian White', serif",
   },
   {
     id: 'bold_print',
     label: 'Тод хэвлэмэл (Сурах бичиг)',
-    fontCss: "700 40px 'Mongolian Script', 'Mongolian Baiti', sans-serif",
+    fontCss: "700 40px 'Mongolian White', 'Mongolian Baiti', sans-serif",
   },
 ];
 

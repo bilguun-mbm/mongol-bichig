@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Award, CheckCircle2, Flame, RotateCcw, XCircle } from 'lucide-react';
 import quizData from '../data/quiz.json' with { type: 'json' };
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const CATEGORIES = [
   { id: 'all', label: 'Бүгд' },
@@ -169,7 +169,9 @@ export default function ErrorSpotter({ fontStyle }) {
                   onClick={() => handleAnswer(idx)}
                   className={`p-5 transition-colors cursor-pointer flex flex-col items-center justify-center gap-3 min-h-[160px] ${cardStyle}`}
                 >
-                  <div className={`mongol-vertical text-3xl py-2 ${fontClass}`}>{opt.text}</div>
+                  <div className={`mongol-vertical text-3xl py-2 ${fontClass}`}>
+                    {formatMongolForDisplay(opt.text, fontStyle)}
+                  </div>
                   {answered && (
                     <div className="flex items-center gap-1.5 text-xs font-bold">
                       {opt.isCorrect ? (

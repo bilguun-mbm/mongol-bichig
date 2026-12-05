@@ -14,7 +14,7 @@ import {
 import passagesData from '../data/reading_passages.json' with { type: 'json' };
 import WaterFlowTabs from './WaterFlowTabs.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const DURATION_TABS = [
   { id: '30', label: '30 секунд' },
@@ -303,11 +303,13 @@ export default function ReadingTrainer({ fontStyle }) {
           <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <div
               className={`lg:col-span-8 p-6 border border-[var(--line-hairline)] min-h-[290px] max-h-[380px] overflow-x-auto overflow-y-hidden scroll-parchment ${
-                fontStyle === 'brush' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/60'
+                fontStyle === 'brush' || fontStyle === 'dashtseden'
+                  ? 'calligraphy-paper'
+                  : 'bg-[var(--bg-canvas)]/60'
               }`}
             >
               <div className={`mongol-vertical text-3xl h-full min-h-[240px] max-h-[330px] ${fontClass}`}>
-                {currentPassage.traditional}
+                {formatMongolForDisplay(currentPassage.traditional, fontStyle)}
               </div>
             </div>
 

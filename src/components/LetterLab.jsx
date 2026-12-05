@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GripVertical, Layers, Sparkles } from 'lucide-react';
 import lettersData from '../data/letters.json' with { type: 'json' };
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const POSITIONS = [
   { id: 'initial', label: 'Эхэн', desc: 'Үгийн эхэнд орсон хэлбэр' },
@@ -130,7 +130,9 @@ export default function LetterLab({ fontStyle }) {
               className="px-3.5 py-2.5 bg-[var(--bg-canvas)] border-2 border-dashed border-[var(--accent-gold)]/60 flex items-center gap-2 cursor-grab active:cursor-grabbing hover:border-[var(--accent-lapis)]"
             >
               <GripVertical className="w-4 h-4 text-[var(--accent-gold)]" />
-              <span className={`mongol-vertical text-3xl ${fontClass}`}>{letter.forms.isolated}</span>
+              <span className={`mongol-vertical text-3xl ${fontClass}`}>
+                {formatMongolForDisplay(letter.forms.isolated, fontStyle)}
+              </span>
             </div>
           </div>
 
@@ -163,7 +165,7 @@ export default function LetterLab({ fontStyle }) {
                 >
                   <span className="text-xs font-bold text-[var(--ink-primary)]">{pos.label}</span>
                   <div className={`mongol-vertical text-3xl py-1 ${fontClass}`}>
-                    {letter.forms[pos.id]}
+                    {formatMongolForDisplay(letter.forms[pos.id], fontStyle)}
                   </div>
                 </button>
               );
@@ -182,7 +184,7 @@ export default function LetterLab({ fontStyle }) {
                 <div className="text-xs text-[var(--ink-secondary)]">Утга: {currentExample.meaning}</div>
               </div>
               <div className={`mongol-vertical text-3xl px-3 py-2 bg-[var(--bg-surface)] border border-[var(--line-hairline)] min-h-[78px] flex items-center ${fontClass}`}>
-                {currentExample.traditional}
+                {formatMongolForDisplay(currentExample.traditional, fontStyle)}
               </div>
             </div>
           )}
@@ -202,12 +204,12 @@ export default function LetterLab({ fontStyle }) {
             </span>
           </div>
 
-          <div className={`border border-[var(--line-hairline)] p-6 flex flex-col sm:flex-row items-center gap-6 ${fontStyle === 'brush' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/55'}`}>
-            <div className="w-28 h-36 bg-[var(--bg-surface)] border border-[var(--line-hairline)] flex items-center justify-center shrink-0">
-              <div className={`mongol-vertical text-6xl ${fontClass}`}>
-                {letter.forms[position]}
+            <div className={`border border-[var(--line-hairline)] p-6 flex flex-col sm:flex-row items-center gap-6 ${fontStyle === 'brush' || fontStyle === 'dashtseden' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/55'}`}>
+              <div className="w-28 h-36 bg-[var(--bg-surface)] border border-[var(--line-hairline)] flex items-center justify-center shrink-0">
+                <div className={`mongol-vertical text-6xl ${fontClass}`}>
+                  {formatMongolForDisplay(letter.forms[position], fontStyle)}
+                </div>
               </div>
-            </div>
             <div className="space-y-3 flex-1">
               <div className="text-xs font-semibold text-[var(--ink-muted)]">
                 Энэ байрлалд орсон махбодууд (дарж тайлбар харна уу):

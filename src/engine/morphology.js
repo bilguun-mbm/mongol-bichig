@@ -1,6 +1,8 @@
 import grammarRules from '../data/grammar_rules.json' with { type: 'json' };
 import irregulars from '../data/irregulars.json' with { type: 'json' };
 import dictionary from '../data/dictionary.json' with { type: 'json' };
+import reverseLexicon from '../data/reverse_lexicon.json' with { type: 'json' };
+import { analyze as gegeAnalyze } from '@gege-mn/gege-converter';
 import {
   detectCyrillicHarmony,
   detectTraditionalHarmony,
@@ -20,6 +22,24 @@ import {
 
 export const NNBSP = '\u202F';
 export const MVS = '\u180E';
+
+const DETACHED_SUFFIX_RE =
+  /\u180E(?=(?:ᠤᠨ|ᠦᠨ|ᠶᠢᠨ|ᠢᠨ|ᠤ|ᠦ|ᠢ|ᠶᠢ|ᠳᠤ|ᠳᠦ|ᠲᠤ|ᠲᠦ|ᠠᠴᠠ|ᠡᠴᠡ|ᠪᠠᠷ|ᠪᠡᠷ|ᠢᠶᠠᠷ|ᠢᠶᠡᠷ|ᠲᠠᠢ|ᠲᠡᠢ|ᠪᠠᠨ|ᠪᠡᠨ|ᠢᠶᠠᠨ|ᠢᠶᠡᠨ|ᠤᠳ|ᠦᠳ|ᠨᠤᠭᠤᠳ|ᠨᠦᠭᠦᠳ|ᠬᠢ|ᠨᠢ|ᠮᠢᠨᠢ|ᠴᠢᠨᠢ|ᠴᠤ|ᠴᠦ|ᠳᠠ|ᠳᠡ|ᠪᠡ)(?:[\u180E\u202F]|$))/g;
+
+function gegeToNnbsp(script) {
+  return script ? script.replace(DETACHED_SUFFIX_RE, NNBSP) : script;
+}
+
+const reverseLexiconMap = new Map(Object.entries(reverseLexicon));
+const reverseVisualMap = new Map();
+for (const [trad, cyr] of reverseLexiconMap.entries()) {
+  if (!trad.includes(NNBSP)) {
+    const vk = normalizeTraditionalVisual(trad);
+    if (!reverseVisualMap.has(vk)) {
+      reverseVisualMap.set(vk, cyr);
+    }
+  }
+}
 
 // Индексүүд үүсгэх
 const irregularsMap = new Map();
@@ -211,8 +231,11 @@ function peelCyrillicSuffixes(wordLower) {
       if (stem.endsWith(cyr) && stem.length > cyr.length + 1) {
         const candidate = stem.slice(0, -cyr.length);
 
-        // Нууц 'н' сэлгээтэй -ны/-ний/-наас/-наар шалгах
+        // Нууц 'н' сэлгээтэй -ны/-ний/-наас/-наар шалгах (хэрэв 'н' үлдээсэн үндэс нь толинд байвал жишээ нь хүн+ий -> хүнийг буруу таслахгүй)
         const startsWithN = cyr.startsWith('н') && cyr !== 'нд';
+        if (startsWithN && !findStemMatch(candidate) && findStemMatch(stem.slice(0, -cyr.length + 1))) {
+          continue;
+        }
         if (rule.id === 'case_dative' && cyr === 'нд') {
           const matchCand = findStemMatch(candidate);
           if (matchCand && matchCand.entry.hasFleetingN) {
@@ -571,46 +594,106 @@ export function analyzeCyrillicWord(rawToken, options = {}) {
   );
 
   let rootTraditional;
+  let gegeSegments = null;
+  let gegeHomographs = null;
+  let gegeGloss = null;
+  let gegeFullScript = null;
+
   if (entry) {
     rootTraditional = fleetingNTriggered && entry.obliqueTraditional
       ? entry.obliqueTraditional
       : entry.traditional;
   } else {
-    rootTraditional = cyrillicToTraditionalRuleBased(stem, harmony);
+    const gegeTokens = gegeAnalyze(coreWord);
+    const gegeCandidates = gegeTokens?.[0]?.candidates || [];
+    const topCand = gegeCandidates[0];
+    if (topCand && topCand.provenance !== 'guess' && topCand.script) {
+      gegeFullScript = gegeToNnbsp(topCand.script);
+      gegeGloss = topCand.gloss || null;
+      const gParts = gegeFullScript.split(NNBSP).filter(Boolean);
+      rootTraditional = gParts[0] || gegeFullScript;
+      gegeSegments = [
+        {
+          type: 'root',
+          cyrillic: topCand.segmentation?.stem || stem,
+          traditional: rootTraditional,
+          label: 'Язгуур',
+          explanation: topCand.gloss
+            ? `Толины үндэс: ${topCand.gloss}`
+            : `Толины хөрвүүлэлт (${harmony} эгшигтэй үндэс)`,
+        },
+        ...gParts.slice(1).map((gp, idx) => ({
+          type: 'inflectional',
+          cyrillic: topCand.segmentation?.suffixes?.[idx]?.cyrillic || '',
+          traditional: NNBSP + gp,
+          label: 'Салж бичигдэх нөхцөл',
+          separated: true,
+          explanation: 'Нарийн зайгаар (NNBSP) тусгаарлагдах нөхцөл.',
+        })),
+      ];
+      if (gegeCandidates.length > 1) {
+        const uniq = new Map();
+        for (const c of gegeCandidates) {
+          const sc = gegeToNnbsp(c.script);
+          if (sc && !uniq.has(sc)) {
+            uniq.set(sc, {
+              cyrillic: coreWord,
+              traditional: sc,
+              pos: c.provenance || 'Хувилбар',
+              meaning: c.gloss || c.classical || coreWord,
+              note: `Галиг: ${c.classical || ''}`,
+            });
+          }
+        }
+        if (uniq.size > 1) {
+          gegeHomographs = [...uniq.values()];
+        }
+      }
+    } else {
+      rootTraditional = cyrillicToTraditionalRuleBased(stem, harmony);
+    }
   }
 
-  const segments = [
-    {
-      type: 'root',
-      cyrillic: stem,
-      traditional: rootTraditional,
-      label: 'Язгуур',
-      explanation: entry
-        ? `${entry.meaning}${entry.hasFleetingN ? (fleetingNTriggered ? ' (Нууц «н» тодорч бичигдэв)' : ' (Нууц «н» үндэстэй нэр үг)') : ''}`
-        : `Дүрмийн хөрвүүлэлт (${harmony} эгшигтэй үндэс)`,
-    },
-  ];
+  let segments;
+  let runningTrad;
 
-  let runningTrad = rootTraditional;
+  if (gegeSegments && gegeFullScript) {
+    segments = gegeSegments;
+    runningTrad = gegeFullScript;
+  } else {
+    segments = [
+      {
+        type: 'root',
+        cyrillic: stem,
+        traditional: rootTraditional,
+        label: 'Язгуур',
+        explanation: entry
+          ? `${entry.meaning}${entry.hasFleetingN ? (fleetingNTriggered ? ' (Нууц «н» тодорч бичигдэв)' : ' (Нууц «н» үндэстэй нэр үг)') : ''}`
+          : `Дүрмийн хөрвүүлэлт (${harmony} эгшигтэй үндэс)`,
+      },
+    ];
 
-  for (let i = 0; i < suffixes.length; i++) {
-    const s = suffixes[i];
-    // Хэрэв дээрх нь case_genitive, дараагийнх нь possessive_x (-хаа) байвал -н-гүйгээр ялгаж харуулна
-    const resolved = resolveTraditionalSuffix(s, runningTrad, harmony, entry);
-    runningTrad += resolved.traditional;
+    runningTrad = rootTraditional;
 
-    segments.push({
-      type: s.type,
-      cyrillic: s.cyrillic,
-      traditional: resolved.traditional,
-      label: s.rule.name || s.rule.label,
-      separated: Boolean(s.rule.separated || resolved.traditional.startsWith(NNBSP)),
-      explanation: resolved.explanation,
-    });
+    for (let i = 0; i < suffixes.length; i++) {
+      const s = suffixes[i];
+      // Хэрэв дээрх нь case_genitive, дараагийнх нь possessive_x (-хаа) байвал -н-гүйгээр ялгаж харуулна
+      const resolved = resolveTraditionalSuffix(s, runningTrad, harmony, entry);
+      runningTrad += resolved.traditional;
+
+      segments.push({
+        type: s.type,
+        cyrillic: s.cyrillic,
+        traditional: resolved.traditional,
+        label: s.rule.name || s.rule.label,
+        separated: Boolean(s.rule.separated || resolved.traditional.startsWith(NNBSP)),
+        explanation: resolved.explanation,
+      });
+    }
   }
 
   // Кирилл гаралтай ижил бичлэгтэй үгс байгаа эсэхийг шалгах
-  let homographs = null;
+  let homographs = gegeHomographs;
   if (homographByCyrillic.has(stem) && suffixes.length === 0) {
     homographs = homographByCyrillic.get(stem);
   }
@@ -666,7 +749,12 @@ export function analyzeTraditionalWord(rawToken) {
     };
   }
 
-  const [, leadPunct, coreWord, trailPunct] = match;
+  const [, leadPunct, rawCoreWord, trailPunct] = match;
+  // Тунгаамал (U+1888/U+1889) ба Unicode 16 MVS нөхцөлийг жигдрүүлнэ
+  const coreWord = rawCoreWord
+    .replace(/\u1888/g, '\u182C')
+    .replace(/\u1889/g, '\u182D')
+    .replace(DETACHED_SUFFIX_RE, NNBSP);
   if (/^[\u1810-\u1819]+$/.test(coreWord)) {
     const numCyr = convertDigitsToArabic(coreWord);
     return {
@@ -750,7 +838,15 @@ export function analyzeTraditionalWord(rawToken) {
     : null;
 
   const rootTradForStem = joinedVerbMatch ? joinedVerbMatch.stemTrad : rootTradRaw;
-  const rootCyrillic = entry ? entry.cyrillic : traditionalToCyrillicRuleBased(rootTradForStem);
+  const exactFullReverse =
+    !found && !joinedVerbMatch ? reverseLexiconMap.get(coreWord) : null;
+  const rootReverse =
+    !entry && !joinedVerbMatch
+      ? reverseLexiconMap.get(rootTradRaw) || reverseVisualMap.get(visKey)
+      : null;
+  const rootCyrillic = entry
+    ? entry.cyrillic
+    : exactFullReverse || rootReverse || traditionalToCyrillicRuleBased(rootTradForStem);
   const harmony = entry?.harmony || detectTraditionalHarmony(rootTradRaw);
   const vowelRow = getCyrillicVowelRow(rootCyrillic);
 
@@ -762,13 +858,17 @@ export function analyzeTraditionalWord(rawToken) {
       label: 'Язгуур',
       explanation: entry
         ? `${entry.meaning}${hadObliqueN ? ' (Нууц «н» тодорсон язгуур)' : ''}`
-        : `Дүрмээр сэргээсэн язгуур (${harmony} үг)`,
+        : exactFullReverse || rootReverse
+          ? `Корпус толиор сэргээсэн язгуур (${harmony} үг)`
+          : `Дүрмээр сэргээсэн язгуур (${harmony} үг)`,
     },
   ];
 
   let cyrillicResult = rootCyrillic;
 
-  if (joinedVerbMatch) {
+  if (exactFullReverse) {
+    // Бүтэн үг + нөхцөл шууд корпусын толиор таарсан тул давхар нөхцөл залгахгүй
+  } else if (joinedVerbMatch) {
     const jInfo = joinCyrillicVerbSuffix(cyrillicResult, joinedVerbMatch.kind, vowelRow);
     cyrillicResult = jInfo.joinedCyrillic;
     segments.push({
@@ -781,18 +881,20 @@ export function analyzeTraditionalWord(rawToken) {
     });
   }
 
-  for (let idx = 0; idx < suffixParts.length; idx++) {
-    const sTrad = suffixParts[idx];
-    const mapped = mapTraditionalSuffixToCyrillic(sTrad, cyrillicResult, harmony, vowelRow, entry, hadObliqueN && idx === 0);
-    cyrillicResult = mapped.joinedCyrillic;
-    segments.push({
-      type: 'inflectional',
-      cyrillic: mapped.suffixCyrillic,
-      traditional: NNBSP + sTrad,
-      label: mapped.label,
-      separated: true,
-      explanation: mapped.explanation,
-    });
+  if (!exactFullReverse) {
+    for (let idx = 0; idx < suffixParts.length; idx++) {
+      const sTrad = suffixParts[idx];
+      const mapped = mapTraditionalSuffixToCyrillic(sTrad, cyrillicResult, harmony, vowelRow, entry, hadObliqueN && idx === 0);
+      cyrillicResult = mapped.joinedCyrillic;
+      segments.push({
+        type: 'inflectional',
+        cyrillic: mapped.suffixCyrillic,
+        traditional: NNBSP + sTrad,
+        label: mapped.label,
+        separated: true,
+        explanation: mapped.explanation,
+      });
+    }
   }
 
   return {

@@ -23,7 +23,7 @@ import {
 import { translateText } from '../engine/morphology.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const SAMPLE_COLUMNS = ['ᠮᠣᠩᠭᠤᠯ ᠤᠯᠤᠰ ᠤᠨ', 'ᠲᠡᠦᠬᠡ ᠪᠠ ᠰᠣᠶᠤᠯ'];
 
@@ -481,7 +481,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                   </div>
                   <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] min-h-[170px] max-h-[240px] overflow-x-auto scroll-parchment">
                     <div className={`mongol-vertical text-2xl h-40 ${fontClass}`}>
-                      {editableTrad}
+                      {formatMongolForDisplay(editableTrad, fontStyle)}
                     </div>
                   </div>
                   <textarea
@@ -531,7 +531,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                         <tr key={idx}>
                           <td className="py-2 px-3 text-[var(--ink-muted)]">#{mw.columnIndex}</td>
                           <td className={`py-2 px-3 mongol-inline text-base text-[var(--accent-lapis)] ${fontClass}`}>
-                            {mw.traditional}
+                            {formatMongolForDisplay(mw.traditional, fontStyle)}
                           </td>
                           <td className="py-2 px-3 font-semibold text-[var(--ink-primary)]">{mw.cyrillic}</td>
                           <td className="py-2 px-3">{mw.teethCount}</td>

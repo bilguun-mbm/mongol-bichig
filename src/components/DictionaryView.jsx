@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, BookOpen, GitBranch, History, Search } from 'lucide-react';
 import irregulars from '../data/irregulars.json' with { type: 'json' };
 import dictionary from '../data/dictionary.json' with { type: 'json' };
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const FILTERS = [
   { id: 'all', label: 'Бүх үгс' },
@@ -124,7 +124,7 @@ export default function DictionaryView({ fontStyle, onSendToTranslator }) {
                       <p className="text-[11px] text-[var(--ink-muted)]">{v.note}</p>
                     </div>
                     <div className={`mongol-vertical text-2xl px-2 py-1 bg-[var(--bg-surface)] border border-[var(--line-hairline)] shrink-0 ${fontClass}`}>
-                      {v.traditional.replace(/^\u202F/, '')}
+                      {formatMongolForDisplay(v.traditional.replace(/^\u202F/, ''), fontStyle)}
                     </div>
                   </div>
                 ))}
@@ -166,7 +166,7 @@ export default function DictionaryView({ fontStyle, onSendToTranslator }) {
 
                 <div className="px-2.5 py-2 bg-[var(--bg-canvas)] border border-[var(--line-hairline)] min-h-[76px] flex items-center justify-center shrink-0">
                   <span className={`mongol-vertical text-2xl ${fontClass}`}>
-                    {word.traditional}
+                    {formatMongolForDisplay(word.traditional, fontStyle)}
                   </span>
                 </div>
               </div>

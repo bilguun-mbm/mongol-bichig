@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Info, Sparkles } from 'lucide-react';
 import grammarRules from '../data/grammar_rules.json' with { type: 'json' };
 import { analyzeCyrillicWord } from '../engine/morphology.js';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const SOFT_SET = new Set(['н', 'м', 'л', 'нг']);
 const HARD_SET = new Set(['б', 'в', 'г', 'р', 'с', 'д']);
@@ -174,11 +174,15 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
                 <div className="flex flex-wrap gap-4 pt-1 text-xs">
                   <span>
                     <strong className="text-[var(--ink-muted)]">Өгөх орших:</strong>{' '}
-                    <span className="mongol-inline text-base text-[var(--accent-lapis)]">{wordInspection.dative}</span>
+                    <span className={`mongol-inline text-base text-[var(--accent-lapis)] ${fontClass}`}>
+                      {formatMongolForDisplay(wordInspection.dative, fontStyle)}
+                    </span>
                   </span>
                   <span>
                     <strong className="text-[var(--ink-muted)]">Харьяалах:</strong>{' '}
-                    <span className="mongol-inline text-base text-[var(--accent-seal)]">{wordInspection.genitive}</span>
+                    <span className={`mongol-inline text-base text-[var(--accent-seal)] ${fontClass}`}>
+                      {formatMongolForDisplay(wordInspection.genitive, fontStyle)}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -186,7 +190,7 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
               <div className="flex items-center gap-4">
                 <div className="px-4 py-2 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] min-h-[82px] flex items-center justify-center">
                   <span className={`mongol-vertical text-2xl ${fontClass}`}>
-                    {wordInspection.traditional}
+                    {formatMongolForDisplay(wordInspection.traditional, fontStyle)}
                   </span>
                 </div>
                 {onSendToTranslator && (
@@ -271,7 +275,7 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
                     >
                       <span className="font-semibold text-[var(--ink-primary)]">{ex.cyrillic}</span>
                       <span className={`mongol-inline text-base text-[var(--accent-lapis)] ${fontClass}`}>
-                        {ex.traditional}
+                        {formatMongolForDisplay(ex.traditional, fontStyle)}
                       </span>
                     </div>
                   ))}
@@ -305,7 +309,7 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
                       >
                         <span className="font-semibold text-[var(--ink-primary)]">{ex.cyrillic}</span>
                         <span className={`mongol-inline text-base text-[var(--accent-seal)] ${fontClass}`}>
-                          {ex.traditional}
+                          {formatMongolForDisplay(ex.traditional, fontStyle)}
                         </span>
                       </div>
                     ))}
@@ -362,7 +366,7 @@ export default function DevsgerGrammar({ fontStyle, onSendToTranslator }) {
                   <span className="text-[var(--ink-muted)]">— {ex.note}</span>
                 </div>
                 <span className={`mongol-inline text-lg text-[var(--accent-lapis)] ${fontClass}`}>
-                  {ex.traditional}
+                  {formatMongolForDisplay(ex.traditional, fontStyle)}
                 </span>
               </div>
             ))}

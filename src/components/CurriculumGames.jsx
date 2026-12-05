@@ -15,7 +15,7 @@ import medleData from '../data/medle_curriculum.json' with { type: 'json' };
 import WaterFlowTabs from './WaterFlowTabs.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 import ErrorSpotter from './ErrorSpotter.jsx';
-import { getMongolFontClass } from '../utils/fontClass.js';
+import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
 
 const GAME_TABS = [
   { id: 'tooth_counter', label: 'Шүд ба Гэдэс тоологч', icon: Gamepad2 },
@@ -174,18 +174,18 @@ export default function CurriculumGames({ fontStyle, onSendToTranslator }) {
 
       {/* Идэвхтэй тоглоом */}
       {activeGame === 'tooth_counter' && (
-        <ToothCounterGame fontClass={fontClass} onSendToTranslator={onSendToTranslator} />
+        <ToothCounterGame fontClass={fontClass} fontStyle={fontStyle} onSendToTranslator={onSendToTranslator} />
       )}
-      {activeGame === 'suffix_builder' && <SuffixBuilderGame fontClass={fontClass} />}
-      {activeGame === 'devsger_sort' && <DevsgerSortGame fontClass={fontClass} />}
-      {activeGame === 'pair_match' && <PairMatchGame fontClass={fontClass} />}
+      {activeGame === 'suffix_builder' && <SuffixBuilderGame fontClass={fontClass} fontStyle={fontStyle} />}
+      {activeGame === 'devsger_sort' && <DevsgerSortGame fontClass={fontClass} fontStyle={fontStyle} />}
+      {activeGame === 'pair_match' && <PairMatchGame fontClass={fontClass} fontStyle={fontStyle} />}
       {activeGame === 'error_spotter' && <ErrorSpotter fontStyle={fontStyle} />}
     </div>
   );
 }
 
 /* 1. Шүд ба Гэдэс (O) тоологч тоглоом */
-function ToothCounterGame({ fontClass, onSendToTranslator }) {
+function ToothCounterGame({ fontClass, fontStyle, onSendToTranslator }) {
   const items = medleData.toothCountingItems;
   const [idx, setIdx] = useState(0);
   const [teethGuess, setTeethGuess] = useState(1);
@@ -228,7 +228,7 @@ function ToothCounterGame({ fontClass, onSendToTranslator }) {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         <div className="md:col-span-5 flex flex-col items-center justify-center p-6 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] gap-3 min-h-[210px]">
           <div className={`mongol-vertical text-5xl h-36 flex items-center ${fontClass}`}>
-            {item.traditional}
+            {formatMongolForDisplay(item.traditional, fontStyle)}
           </div>
           <div className="text-sm font-bold text-[var(--ink-primary)]">«{item.cyrillic}»</div>
         </div>
@@ -324,7 +324,7 @@ function ToothCounterGame({ fontClass, onSendToTranslator }) {
 }
 
 /* 2. Нөхцөл угсрагч тоглоом */
-function SuffixBuilderGame({ fontClass }) {
+function SuffixBuilderGame({ fontClass, fontStyle }) {
   const items = medleData.suffixBuilderItems;
   const [idx, setIdx] = useState(0);
   const [chosen, setChosen] = useState(null);
@@ -364,7 +364,7 @@ function SuffixBuilderGame({ fontClass }) {
 
       <div className="flex flex-wrap items-center gap-6 p-5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)]">
         <div className={`mongol-vertical text-4xl h-28 flex items-center ${fontClass}`}>
-          {chosen ? `${q.stemTrad}${chosen}` : q.stemTrad}
+          {formatMongolForDisplay(chosen ? `${q.stemTrad}${chosen}` : q.stemTrad, fontStyle)}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
           {q.options.map((opt) => {
@@ -384,7 +384,7 @@ function SuffixBuilderGame({ fontClass }) {
                 className={`p-4 border flex items-center justify-center cursor-pointer transition-colors min-h-[100px] ${cls}`}
               >
                 <span className={`mongol-vertical text-3xl ${fontClass}`}>
-                  {opt.replace(/^\u202F/, '')}
+                  {formatMongolForDisplay(opt.replace(/^\u202F/, ''), fontStyle)}
                 </span>
               </button>
             );
@@ -412,7 +412,7 @@ function SuffixBuilderGame({ fontClass }) {
 }
 
 /* 3. Дэвсгэр үсэг ялгагч тоглоом */
-function DevsgerSortGame({ fontClass }) {
+function DevsgerSortGame({ fontClass, fontStyle }) {
   const items = medleData.devsgerSortItems;
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);
@@ -444,7 +444,7 @@ function DevsgerSortGame({ fontClass }) {
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-6 border border-[var(--line-hairline)] bg-[var(--bg-canvas)]">
         <div className={`mongol-vertical text-5xl h-32 flex items-center ${fontClass}`}>
-          {item.trad}
+          {formatMongolForDisplay(item.trad, fontStyle)}
         </div>
         <div className="text-center sm:text-left">
           <div className="text-2xl font-bold text-[var(--ink-primary)]">{item.word}</div>
@@ -501,7 +501,7 @@ function DevsgerSortGame({ fontClass }) {
 }
 
 /* 4. Уламжлалт бичлэгийн хос олох тоглоом */
-function PairMatchGame({ fontClass }) {
+function PairMatchGame({ fontClass, fontStyle }) {
   const [setIdx, setSetIdx] = useState(0);
   const currentSet = medleData.pairMatchSets[setIdx % medleData.pairMatchSets.length];
   const [selectedCyr, setSelectedCyr] = useState(null);
@@ -606,7 +606,7 @@ function PairMatchGame({ fontClass }) {
                   }`}
                 >
                   <span className={`mongol-vertical text-2xl h-20 flex items-center ${fontClass}`}>
-                    {p.traditional}
+                    {formatMongolForDisplay(p.traditional, fontStyle)}
                   </span>
                 </button>
               );
