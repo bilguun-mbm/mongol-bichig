@@ -19,6 +19,11 @@ import {
   traditionalToCyrillicRuleBased,
   traditionalToGalig,
 } from './transliterate.js';
+import {
+  isNumericCyrillicToken,
+  translateNumericCyrToTrad,
+  translateNumericTradToCyr,
+} from './numbers.js';
 
 export const NNBSP = '\u202F';
 export const MVS = '\u180E';
@@ -30,13 +35,20 @@ function gegeToNnbsp(script) {
   return script ? script.replace(DETACHED_SUFFIX_RE, NNBSP) : script;
 }
 
+const LONG_VOWEL_OR_DIPHTHONG_RE = /(аа|ээ|оо|өө|уу|үү|ий|ай|эй|ой|уй|үй|яа|еэ|ёо|юу|юү)$/i;
+
 const reverseLexiconMap = new Map(Object.entries(reverseLexicon));
 const reverseVisualMap = new Map();
+const forwardCorpusMap = new Map();
 for (const [trad, cyr] of reverseLexiconMap.entries()) {
   if (!trad.includes(NNBSP)) {
     const vk = normalizeTraditionalVisual(trad);
     if (!reverseVisualMap.has(vk)) {
       reverseVisualMap.set(vk, cyr);
+    }
+    const cKey = cyr.toLowerCase();
+    if (!forwardCorpusMap.has(cKey)) {
+      forwardCorpusMap.set(cKey, trad);
     }
   }
 }
@@ -257,8 +269,8 @@ function peelCyrillicSuffixes(wordLower) {
           continue;
         }
 
-        // 'г' ганц үсэгт заах дээр үг өөрөө 'үг', 'цаг', 'бичиг' мөн эсэхийг шалгана
-        if (cyr === 'г' && findStemMatch(stem)) {
+        // 'г' ганц үсэгт заах нь зөвхөн урт эгшиг/хос эгшгийн дараа орно (ж: нохойг, адууг); богино эгшгийн дараа (алаг, араг, тэрэг) хэзээ ч -г залгахгүй
+        if (cyr === 'г' && (findStemMatch(stem) || !LONG_VOWEL_OR_DIPHTHONG_RE.test(candidate))) {
           continue;
         }
 
@@ -548,8 +560,8 @@ function mapPunctTradToCyr(p) {
  * Кирилл ганц үгийг бүрэн шинжилж X-Ray бүтэц болон Монгол бичгийг гаргах
  */
 export function analyzeCyrillicWord(rawToken, options = {}) {
-  const { convertNumbers = false } = options;
-  const match = rawToken.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}-]+)([^\p{L}\p{N}]*)$/u);
+  const { convertNumbers = true } = options;
+  const match = rawToken.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}]+(?:[.,:/-][\p{L}\p{N}]+)*%?)([^\p{L}\p{N}%]*)$/u);
   if (!match) {
     const out = mapPunctCyrToTrad(rawToken);
     return {
@@ -565,16 +577,28 @@ export function analyzeCyrillicWord(rawToken, options = {}) {
   const [, leadPunct, coreWord, trailPunct] = match;
   const lower = coreWord.toLowerCase();
 
-  // Хэрэв тоон утга бол тохиргооноос хамаарч Араб эсвэл Монгол тоогоор гаргана
-  if (/^\d+$/.test(coreWord)) {
-    const numTrad = convertNumbers ? convertDigitsToMongolian(coreWord) : coreWord;
-    const fullOut = mapPunctCyrToTrad(leadPunct) + numTrad + mapPunctCyrToTrad(trailPunct);
+  // Тоо, дэс тоо (7-р, 4-р), муж (15-20), хувь (100%), тийн ялгалтай тоо (2026-д) хөрвүүлэлт
+  if (isNumericCyrillicToken(coreWord)) {
+    const numRes = translateNumericCyrToTrad(coreWord, convertNumbers);
+    const fullOut = mapPunctCyrToTrad(leadPunct) + numRes.output + mapPunctCyrToTrad(trailPunct);
     return {
       input: rawToken,
+      coreWord,
+      stem: coreWord,
       output: fullOut,
       galig: traditionalToGalig(fullOut),
       direction: 'cyr-to-trad',
-      segments: [{ type: 'root', cyrillic: coreWord, traditional: numTrad, label: 'Тоо', explanation: convertNumbers ? 'Монгол бичгийн тоо (᠐–᠙)' : 'Тоон тэмдэглэгээ' }],
+      harmony: numRes.harmony,
+      segments: numRes.segments,
+      irregular: null,
+      fleetingN: null,
+      homographs: null,
+      definition: {
+        word: coreWord,
+        pos: 'Тооны нэр',
+        meaning: `Бичгийн уншлага: ${numRes.spokenCyrillic}`,
+        source: 'local',
+      },
       isPunctuation: false,
     };
   }
@@ -604,10 +628,49 @@ export function analyzeCyrillicWord(rawToken, options = {}) {
       ? entry.obliqueTraditional
       : entry.traditional;
   } else {
-    const gegeTokens = gegeAnalyze(coreWord);
-    const gegeCandidates = gegeTokens?.[0]?.candidates || [];
-    const topCand = gegeCandidates[0];
-    if (topCand && topCand.provenance !== 'guess' && topCand.script) {
+    const rawGegeCands = gegeAnalyze(coreWord)?.[0]?.candidates || [];
+    // Хэрэв урт эгшиггүй үг дээр хуурамч -г залгасан (ж: алаг->ала-йи, араг->ару-йи) байвал шүүнэ
+    const gegeCandidates = rawGegeCands.filter((c) => {
+      const sufs = c.segmentation?.suffixes;
+      if (sufs?.length === 1 && sufs[0].cyrillic === 'г' && !LONG_VOWEL_OR_DIPHTHONG_RE.test(lower.slice(0, -1))) {
+        return false;
+      }
+      return true;
+    });
+    const wholeGegeCand = gegeCandidates.find(
+      (c) => c.provenance !== 'guess' && (!c.segmentation?.suffixes?.length)
+    );
+    const corpusWhole = forwardCorpusMap.get(lower);
+    const topCand = wholeGegeCand || gegeCandidates[0];
+
+    if (wholeGegeCand && wholeGegeCand.script) {
+      gegeFullScript = gegeToNnbsp(wholeGegeCand.script);
+      gegeGloss = wholeGegeCand.gloss || null;
+      rootTraditional = gegeFullScript;
+      gegeSegments = [
+        {
+          type: 'root',
+          cyrillic: coreWord,
+          traditional: rootTraditional,
+          label: 'Язгуур',
+          explanation: wholeGegeCand.gloss
+            ? `Бүтэн үгийн утга: ${wholeGegeCand.gloss}`
+            : `Бүтэн үгийн толины бичлэг (${harmony} үг)`,
+        },
+      ];
+    } else if (corpusWhole && suffixes.length === 0) {
+      rootTraditional = corpusWhole;
+      gegeFullScript = corpusWhole;
+      gegeSegments = [
+        {
+          type: 'root',
+          cyrillic: coreWord,
+          traditional: corpusWhole,
+          label: 'Язгуур',
+          explanation: `Корпус толиор баталгаажсан бүтэн үг (${harmony} үг)`,
+        },
+      ];
+    } else if (topCand && topCand.provenance !== 'guess' && topCand.script) {
       gegeFullScript = gegeToNnbsp(topCand.script);
       gegeGloss = topCand.gloss || null;
       const gParts = gegeFullScript.split(NNBSP).filter(Boolean);
@@ -631,26 +694,39 @@ export function analyzeCyrillicWord(rawToken, options = {}) {
           explanation: 'Нарийн зайгаар (NNBSP) тусгаарлагдах нөхцөл.',
         })),
       ];
-      if (gegeCandidates.length > 1) {
-        const uniq = new Map();
-        for (const c of gegeCandidates) {
-          const sc = gegeToNnbsp(c.script);
-          if (sc && !uniq.has(sc)) {
-            uniq.set(sc, {
-              cyrillic: coreWord,
-              traditional: sc,
-              pos: c.provenance || 'Хувилбар',
-              meaning: c.gloss || c.classical || coreWord,
-              note: `Галиг: ${c.classical || ''}`,
-            });
-          }
-        }
-        if (uniq.size > 1) {
-          gegeHomographs = [...uniq.values()];
-        }
-      }
+    } else if (corpusWhole) {
+      rootTraditional = corpusWhole;
+      gegeFullScript = corpusWhole;
+      gegeSegments = [
+        {
+          type: 'root',
+          cyrillic: coreWord,
+          traditional: corpusWhole,
+          label: 'Язгуур',
+          explanation: `Корпус толиор баталгаажсан бүтэн үг (${harmony} үг)`,
+        },
+      ];
     } else {
       rootTraditional = cyrillicToTraditionalRuleBased(stem, harmony);
+    }
+
+    if (gegeCandidates.length > 1) {
+      const uniq = new Map();
+      for (const c of gegeCandidates) {
+        const sc = gegeToNnbsp(c.script);
+        if (sc && !uniq.has(sc)) {
+          uniq.set(sc, {
+            cyrillic: coreWord,
+            traditional: sc,
+            pos: c.provenance || 'Хувилбар',
+            meaning: c.gloss || c.classical || coreWord,
+            note: `Галиг: ${c.classical || ''}`,
+          });
+        }
+      }
+      if (uniq.size > 1) {
+        gegeHomographs = [...uniq.values()];
+      }
     }
   }
 
@@ -739,9 +815,10 @@ export function analyzeTraditionalWord(rawToken) {
   // Монгол бичгийн үсэг (\u1820-\u18AF), MVS (\u180E), FVS (\u180B-\u180D, \u180F), NNBSP (\u202F)-г хадгалж ᠂᠃ цэг таслалыг салгана
   const match = rawToken.match(/^([^\u180B-\u180F\u1820-\u18AF\u202F\p{L}\p{N}]*)([\u180B-\u180F\u1820-\u18AF\u202F\p{L}\p{N}]+)([^\u180B-\u180F\u1820-\u18AF\u202F\p{L}\p{N}]*)$/u);
   if (!match) {
+    const fallbackOut = convertDigitsToArabic(mapPunctTradToCyr(rawToken));
     return {
       input: rawToken,
-      output: mapPunctTradToCyr(rawToken),
+      output: fallbackOut,
       galig: traditionalToGalig(rawToken),
       direction: 'trad-to-cyr',
       segments: [],
@@ -755,17 +832,17 @@ export function analyzeTraditionalWord(rawToken) {
     .replace(/\u1888/g, '\u182C')
     .replace(/\u1889/g, '\u182D')
     .replace(DETACHED_SUFFIX_RE, NNBSP);
-  if (/^[\u1810-\u1819]+$/.test(coreWord)) {
-    const numCyr = convertDigitsToArabic(coreWord);
+  const tradNum = translateNumericTradToCyr(coreWord);
+  if (tradNum) {
     return {
       input: rawToken,
       coreWord,
-      stem: numCyr,
-      output: mapPunctTradToCyr(leadPunct) + numCyr + mapPunctTradToCyr(trailPunct),
+      stem: tradNum.stem,
+      output: mapPunctTradToCyr(leadPunct) + tradNum.output + mapPunctTradToCyr(trailPunct),
       galig: traditionalToGalig(rawToken),
       direction: 'trad-to-cyr',
       harmony: 'саармаг',
-      segments: [{ type: 'root', cyrillic: numCyr, traditional: coreWord, label: 'Тоо', explanation: 'Монгол бичгийн тоо (᠐–᠙)' }],
+      segments: tradNum.segments,
       irregular: null,
       fleetingN: null,
       homographs: null,
@@ -1412,7 +1489,7 @@ const POSTPOSED_PARTICLES = {
  * ЧУХАЛ: JS-ийн /\s+/ нь \u202F (NNBSP)-г тасалдаг тул зөвхөн /[ \t\r\n]+/ ашиглана!
  */
 export function translateText(text, direction = 'cyr-to-trad', options = {}) {
-  const { convertNumbers = false } = options;
+  const { convertNumbers = true } = options;
   if (!text) {
     return { outputText: '', galigText: '', tokens: [] };
   }

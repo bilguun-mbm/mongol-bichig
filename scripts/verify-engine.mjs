@@ -12,6 +12,8 @@ import { traditionalToGalig } from '../src/engine/transliterate.js';
 import { normalizeMongolianUnicode, postprocessMongolianText } from '../src/ocr/postprocess.js';
 import { decodeCtcLogits } from '../src/ocr/onnxEngine.js';
 import { formatMongolForDisplay } from '../src/utils/fontClass.js';
+import { numberToMongolianWords } from '../src/engine/numbers.js';
+import { applyAllProofreadFixes, proofreadTranslation } from '../src/engine/aiProofreader.js';
 
 let passed = 0;
 
@@ -188,6 +190,36 @@ check('Galig transliteration, digit conversion & Kimo test sentence', () => {
   assert.equal(translateText('ᢈᠦᠮᠦᠨ ᢈᠥᢈᠡ', 'trad-to-cyr').outputText, 'хүн хөх');
   assert.equal(formatMongolForDisplay('ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ', 'dashtseden'), 'ᢈᠦᠮᠦᠨ ᢉᠡᠷ ᠮᠣᠩᠭᠤᠯ');
   assert.equal(formatMongolForDisplay('ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ', 'print'), 'ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ');
+
+  // Утга эхэлж таних (хуурамч -г заах ялгал салгахгүй) & Бүрэн тооны орчуулга
+  assert.equal(translateText('алаг', 'cyr-to-trad').outputText, 'ᠠᠯᠠᠭ');
+  assert.equal(translateText('араг', 'cyr-to-trad').outputText, 'ᠠᠷᠤᠭ');
+  assert.equal(translateText('тэрэг', 'cyr-to-trad').outputText, 'ᠲᠡᠷᠭᠡ');
+  assert.equal(translateText('бэлэг', 'cyr-to-trad').outputText, 'ᠪᠡᠯᠡᠭ');
+  assert.equal(translateText('булаг', 'cyr-to-trad').outputText, 'ᠪᠤᠯᠠᠭ');
+  assert.equal(translateText('зураг', 'cyr-to-trad').outputText, 'ᠵᠢᠷᠤᠭ');
+  assert.equal(translateText('бараг', 'cyr-to-trad').outputText, 'ᠪᠠᠷᠤᠭ');
+
+  assert.equal(translateText('2026', 'cyr-to-trad').outputText, '᠒᠐᠒᠖');
+  assert.equal(translateText('7-р', 'cyr-to-trad').outputText, `᠗${NNBSP}ᠳᠤᠭᠠᠷ`);
+  assert.equal(translateText('4-р', 'cyr-to-trad').outputText, `᠔${NNBSP}ᠳᠦᠭᠡᠷ`);
+  assert.equal(translateText('15-20', 'cyr-to-trad').outputText, '᠑᠕-᠒᠐');
+  assert.equal(translateText('100%', 'cyr-to-trad').outputText, '᠑᠐᠐%');
+  assert.equal(translateText(`᠗${NNBSP}ᠳᠤᠭᠠᠷ`, 'trad-to-cyr').outputText, '7-р');
+  assert.equal(translateText('᠒᠐᠒᠖', 'trad-to-cyr').outputText, '2026');
+  assert.equal(numberToMongolianWords('2026').cyrillic, 'хоёр мянга хорин зургаа');
+
+  // AI Алдаа шалгагч (Зөв бичгийн алдаа, эгшиг зохицол, gege-linter)
+  const errInput = 'мөнгол сурууль';
+  const errRes = translateText(errInput, 'cyr-to-trad');
+  const prCyr = proofreadTranslation({ inputText: errInput, direction: 'cyr-to-trad', tokens: errRes.tokens });
+  assert.ok(prCyr.issues.some((i) => i.word === 'мөнгол' && i.suggestions.includes('монгол')));
+  assert.ok(prCyr.issues.some((i) => i.word === 'сурууль' && i.suggestions.includes('сургууль')));
+  assert.equal(applyAllProofreadFixes(errInput, prCyr.issues), 'монгол сургууль');
+
+  const tradBad = 'ᢈᠦᠮᠦᠨ ᠮᠣᠩᠭᠤᠯ ᠤᠨ';
+  const prTrad = proofreadTranslation({ inputText: tradBad, direction: 'trad-to-cyr', tokens: [] });
+  assert.ok(prTrad.issues.length >= 2, 'Expected Tungaamal and space-before-suffix lint diagnostics');
 });
 
 // 6b. Олон өгүүлбэр ба цогцолбор (Paragraph + Mongolian punctuation)

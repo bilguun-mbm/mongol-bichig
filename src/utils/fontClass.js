@@ -22,7 +22,7 @@ export function getMongolFontClass(fontStyle) {
  * Хуулах (clipboard) болон орчуулгын логикт хэзээ ч ашиглахгүй!
  */
 export function formatMongolForDisplay(text, fontStyle) {
-  if (!text || fontStyle !== 'dashtseden') return text;
+  if (!text || (fontStyle !== 'dashtseden' && fontStyle !== 'mongol-font-dashtseden')) return text;
 
   return String(text).replace(/[\u180B-\u180F\u1820-\u18AF\u202F]+/g, (token) => {
     const segs = token.split(/([\u202F\u180E])/);

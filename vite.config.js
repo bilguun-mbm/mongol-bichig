@@ -22,4 +22,19 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['onnxruntime-web'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/@gege-mn')) return 'gege';
+          if (id.includes('reverse_lexicon.json') || id.includes('ocr_lexicon.json')) {
+            return 'lexicons';
+          }
+          if (id.includes('node_modules/react') || id.includes('node_modules/lucide-react')) {
+            return 'vendor';
+          }
+        },
+      },
+    },
+  },
 });

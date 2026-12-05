@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Bot, Check, Copy, Eraser, Keyboard, Settings, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Bot, Check, CheckCircle2, Copy, Eraser, Keyboard, Settings, Sparkles, Wand2 } from 'lucide-react';
 import { NNBSP, translateText } from '../engine/morphology.js';
+import { applyAllProofreadFixes, applyProofreadFix, proofreadTranslation } from '../engine/aiProofreader.js';
 import { traditionalToGalig } from '../engine/transliterate.js';
-import { interpretWithLocalOllama, listLocalOllamaModels } from '../services/localAiService.js';
+import { detectBrowserAiSupport, interpretWithBrowserAi, interpretWithLocalOllama, listLocalOllamaModels } from '../services/localAiService.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 import { formatMongolForDisplay, getMongolFontClass } from '../utils/fontClass.js';
@@ -37,8 +38,10 @@ export default function Translator({
   const [showPalette, setShowPalette] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showGalig, setShowGalig] = useState(true);
-  const [convertNumbers, setConvertNumbers] = useState(false);
+  const [convertNumbers, setConvertNumbers] = useState(true);
   const [enableLocalAi, setEnableLocalAi] = useState(false);
+  const [aiMode, setAiMode] = useState('browser');
+  const [aiProgress, setAiProgress] = useState(null);
   const [ollamaModel, setOllamaModel] = useState('gemma3:4b');
   const [installedModels, setInstalledModels] = useState([]);
   const [aiResult, setAiResult] = useState({ loading: false, text: '', error: '' });
@@ -47,7 +50,7 @@ export default function Translator({
   const [pinnedTokenIdx, setPinnedTokenIdx] = useState(null);
 
   useEffect(() => {
-    if (!enableLocalAi) return;
+    if (!enableLocalAi || aiMode !== 'ollama') return;
     let cancelled = false;
     listLocalOllamaModels().then((models) => {
       if (cancelled || !models.length) return;
@@ -57,11 +60,21 @@ export default function Translator({
     return () => {
       cancelled = true;
     };
-  }, [enableLocalAi]);
+  }, [enableLocalAi, aiMode]);
 
   const result = useMemo(
     () => translateText(inputText, direction, { convertNumbers }),
     [inputText, direction, convertNumbers]
+  );
+
+  const proofread = useMemo(
+    () => proofreadTranslation({ inputText, direction, tokens: result.tokens }),
+    [inputText, direction, result.tokens]
+  );
+
+  const issueWordsLower = useMemo(
+    () => new Set(proofread.issues.filter((i) => i.severity === 'error').map((i) => i.word.toLowerCase())),
+    [proofread.issues]
   );
 
   // Хөрвүүлсэн текст ба Монгол бичгийн үг тус бүрийн холбоост бүлгийг үүсгэнэ
@@ -238,13 +251,25 @@ export default function Translator({
   async function handleRunLocalAi() {
     if (!inputText.trim()) return;
     setAiResult({ loading: true, text: '', error: '' });
-    const res = await interpretWithLocalOllama({
+    setAiProgress(null);
+    const payload = {
       cyrillicText: direction === 'cyr-to-trad' ? inputText : effectiveOutput,
       traditionalText: direction === 'cyr-to-trad' ? effectiveOutput : inputText,
       galigText: effectiveGalig,
       focusedWord: activeInspectToken,
-      model: ollamaModel.trim() || 'gemma3:4b',
-    });
+      issues: proofread.issues,
+    };
+    const res =
+      aiMode === 'browser'
+        ? await interpretWithBrowserAi({
+            ...payload,
+            onProgress: (info) => setAiProgress(info),
+          })
+        : await interpretWithLocalOllama({
+            ...payload,
+            model: ollamaModel.trim() || 'gemma3:4b',
+          });
+    setAiProgress(null);
     if (res.ok) {
       setAiResult({ loading: false, text: res.response, error: '' });
     } else {
@@ -317,6 +342,20 @@ export default function Translator({
             >
               <Sparkles className="w-3.5 h-3.5" />
               Цогцолбор өгүүлбэр турших
+            </button>
+            <button
+              type="button"
+              onClick={() => setEnableLocalAi((v) => !v)}
+              title="Хөтчийн Нейро AI ба Дотоод AI багш"
+              aria-expanded={enableLocalAi}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 border text-xs font-semibold transition-colors cursor-pointer ${
+                enableLocalAi
+                  ? 'bg-[var(--accent-jade)] text-white border-transparent'
+                  : 'border-[var(--accent-jade)]/50 bg-[var(--bg-canvas)] text-[var(--accent-jade)] hover:bg-[var(--accent-jade)]/10'
+              }`}
+            >
+              <Bot className="w-3.5 h-3.5" />
+              AI Багш
             </button>
             <button
               type="button"
@@ -562,6 +601,10 @@ export default function Translator({
                       );
                     }
                     const isActive = activeInspectIdx === item.meaningfulIdx;
+                    const tokObj = inspectableTokens[item.meaningfulIdx];
+                    const hasSpellingError = Boolean(
+                      tokObj?.coreWord && issueWordsLower.has(tokObj.coreWord.toLowerCase())
+                    );
                     return (
                       <span
                         key={`w-${item.meaningfulIdx}`}
@@ -572,7 +615,9 @@ export default function Translator({
                         className={`cursor-pointer transition-colors rounded-sm ${
                           isActive
                             ? 'bg-[var(--accent-lapis)]/18 text-[var(--accent-lapis)] underline decoration-[var(--accent-gold)] decoration-2'
-                            : 'hover:bg-[var(--accent-gold)]/15'
+                            : hasSpellingError
+                              ? 'underline decoration-[var(--accent-seal)] decoration-wavy decoration-2 bg-[var(--accent-seal)]/8'
+                              : 'hover:bg-[var(--accent-gold)]/15'
                         }`}
                       >
                         {formatMongolForDisplay(item.text, fontStyle)}
@@ -638,6 +683,77 @@ export default function Translator({
             </div>
           )}
 
+          {/* Бодит цагийн AI Алдаа шалгагч (Ямагт идэвхтэй) */}
+          {inputText.trim() && (
+            <div className="px-4 py-2.5 border-t border-[var(--line-hairline)] bg-[var(--bg-surface)] space-y-2">
+              {proofread.issues.length === 0 ? (
+                <div className="flex items-center gap-2 text-xs text-[var(--accent-jade)] font-semibold">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>AI шалгагч: Бүх үг зөв бичигдсэн байна.</span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent-seal)]">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        AI шалгагч: {proofread.issues.length} анхаарах үг / алдаа илэрлээ
+                      </span>
+                    </div>
+                    {proofread.issues.some((it) => it.suggestions?.length > 0) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInputText((prev) => applyAllProofreadFixes(prev, proofread.issues))
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[var(--accent-jade)] text-white hover:opacity-90 cursor-pointer"
+                      >
+                        <Wand2 className="w-3 h-3" />
+                        Бүгдийг засах
+                      </button>
+                    )}
+                  </div>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                    {proofread.issues.map((issue) => (
+                      <div
+                        key={issue.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-xs"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-[var(--accent-seal)]">
+                              «{issue.word}»
+                            </span>
+                            <span className="text-[10px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-secondary)] font-semibold">
+                              {issue.category}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[var(--ink-muted)]">{issue.reason}</p>
+                        </div>
+                        {issue.suggestions?.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {issue.suggestions.map((sug) => (
+                              <button
+                                key={sug}
+                                type="button"
+                                onClick={() =>
+                                  setInputText((prev) => applyProofreadFix(prev, issue, sug))
+                                }
+                                className="px-2 py-0.5 text-[11px] font-semibold border border-[var(--accent-lapis)]/40 bg-[var(--bg-surface)] text-[var(--accent-lapis)] hover:bg-[var(--accent-lapis)] hover:text-white transition-colors cursor-pointer"
+                              >
+                                «{sug}» болгох
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Хэрэглэгч Монгол бичгийн үг дээр хулганаа аваачих/дарах үед л орчуулсан текстийн ДООР боловсруулж гаргах өнгөт задлал */}
           {activeInspectToken ? (
             <MorphologicalXRay
@@ -649,7 +765,7 @@ export default function Translator({
                 setPinnedTokenIdx((prev) => (prev === activeInspectIdx ? null : activeInspectIdx))
               }
               onClose={clearInspection}
-              fontStyle={fontClass}
+              fontStyle={fontStyle}
               selectedHomographs={selectedHomographs}
               onSelectHomograph={handleSelectHomograph}
             />
@@ -668,13 +784,37 @@ export default function Translator({
             )
           )}
 
-          {/* Сонгосон үед идэвхжих дотоод Ollama AI тайлбарлагч */}
+          {/* Онлайн Хөтчийн Нейро AI ба Дотоод Ollama AI багш */}
           {enableLocalAi && effectiveOutput.trim() && (
             <div className="px-4 py-3 border-t border-[var(--line-hairline)] bg-[var(--bg-canvas)] space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--ink-primary)]">
                   <Bot className="w-4 h-4 text-[var(--accent-lapis)]" />
-                  Дотоод AI тайлбарлагч ({ollamaModel || 'gemma3:4b'})
+                  <span>AI Багш</span>
+                  <div className="inline-flex border border-[var(--line-hairline)] bg-[var(--bg-surface)] divide-x divide-[var(--line-hairline)]">
+                    <button
+                      type="button"
+                      onClick={() => setAiMode('browser')}
+                      className={`px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                        aiMode === 'browser'
+                          ? 'bg-[var(--accent-jade)] text-white'
+                          : 'text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      Хөтчийн Нейро AI (Үнэгүй · Онлайн)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAiMode('ollama')}
+                      className={`px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                        aiMode === 'ollama'
+                          ? 'bg-[var(--accent-lapis)] text-white'
+                          : 'text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      Дотоод Ollama ({ollamaModel || 'gemma3:4b'})
+                    </button>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -686,6 +826,17 @@ export default function Translator({
                   {aiResult.loading ? 'AI уншиж байна...' : 'AI тайлбарлах'}
                 </button>
               </div>
+              {aiMode === 'browser' && (
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  Хөтөч дотор ({detectBrowserAiSupport().hasWebGpu ? 'WebGPU' : 'WASM'}) Qwen2.5-0.5B загвараар 100% үнэгүй, ямар ч сервергүй ажиллана (анх удаа асаахад загвар татагдана).
+                </p>
+              )}
+              {aiProgress && aiResult.loading && (
+                <div className="p-2 border border-[var(--line-hairline)] bg-[var(--bg-surface)] text-[11px] text-[var(--ink-secondary)]">
+                  Загвар ачаалж байна: {aiProgress.file || aiProgress.status || '...'}{' '}
+                  {typeof aiProgress.progress === 'number' ? `(${Math.round(aiProgress.progress)}%)` : ''}
+                </div>
+              )}
               {aiResult.error && (
                 <div className="p-2.5 border border-[var(--accent-seal)]/40 bg-[var(--accent-seal)]/8 text-xs text-[var(--accent-seal)]">
                   {aiResult.error}

@@ -1,7 +1,19 @@
 /**
- * 100% Дотоод (Орон нутгийн Ollama) AI хэл зүй ба утга тайлбарлагч холбогч.
- * Үүлэн (Cloud) API огт ашиглахгүй, зөвхөн хэрэглэгчийн компьютер дээрх localhost:11434 сервер рүү хандана.
+ * 100% Дотоод болон Хөтчийн Нейро (WebGPU/WASM) AI хэл зүй, алдаа шалгагч, утга тайлбарлагч.
+ * Төлбөргүй, сервергүй, хязгаарлалтгүйгээр бүх Монголчуудад нээлттэй ажиллана.
  */
+
+const TRANSFORMERS_CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+const BROWSER_LLM_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
+
+let browserGeneratorPromise = null;
+
+export function detectBrowserAiSupport() {
+  return {
+    hasWebGpu: typeof navigator !== 'undefined' && Boolean(navigator.gpu),
+    hasWasm: typeof WebAssembly !== 'undefined',
+  };
+}
 
 export function getOllamaBaseUrl() {
   if (
@@ -26,27 +38,113 @@ export async function listLocalOllamaModels() {
   }
 }
 
+function buildTutorPrompt({ cyrillicText, traditionalText, galigText, focusedWord, issues = [] }) {
+  const targetSection = focusedWord
+    ? `Сонгосон үг: «${focusedWord.cyrillic || focusedWord.coreWord || ''}» (Галиг: «${focusedWord.galig || ''}»).`
+    : '';
+  const issueSection =
+    issues.length > 0
+      ? `Илэрсэн зөв бичгийн анхааруулга: ${issues
+          .slice(0, 5)
+          .map((i) => `${i.word} → ${i.suggestions?.[0] || i.category}`)
+          .join(', ')}`
+      : '';
+
+  return [
+    'Чи бол Монгол бичиг болон Монгол хэлний зөв бичих зүйн багш.',
+    'Дараах өгүүлбэрт буруу бичигдсэн үг эсвэл дүрмийн алдаа байвал эхлээд онцолж засаад, утга болон Монгол бичгийн бичлэгийн онцлогийг 3 товч өгүүлбэрээр Монгол хэлээр тайлбарла:',
+    `Кирилл: ${cyrillicText || ''}`,
+    `Үндэсний бичиг: ${traditionalText || ''}`,
+    `Галиг: ${galigText || ''}`,
+    targetSection,
+    issueSection,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * Хөтөч дотор 100% үнэгүй, сервергүй WebGPU/WASM Qwen2.5-0.5B AI ажиллуулах
+ */
+export async function interpretWithBrowserAi({
+  cyrillicText,
+  traditionalText,
+  galigText,
+  focusedWord = null,
+  issues = [],
+  onProgress = null,
+}) {
+  try {
+    if (!browserGeneratorPromise) {
+      browserGeneratorPromise = (async () => {
+        const mod = await import(/* @vite-ignore */ TRANSFORMERS_CDN);
+        const { pipeline, env } = mod;
+        if (env) {
+          env.allowLocalModels = false;
+        }
+        const { hasWebGpu } = detectBrowserAiSupport();
+        return pipeline('text-generation', BROWSER_LLM_ID, {
+          dtype: 'q4',
+          device: hasWebGpu ? 'webgpu' : 'wasm',
+          progress_callback: (info) => {
+            if (onProgress) onProgress(info);
+          },
+        });
+      })();
+    }
+
+    const generator = await browserGeneratorPromise;
+    const prompt = buildTutorPrompt({
+      cyrillicText,
+      traditionalText,
+      galigText,
+      focusedWord,
+      issues,
+    });
+
+    const out = await generator(
+      [
+        { role: 'system', content: 'Та Монгол хэл, үндэсний бичгийн туслах багш. Товч бөгөөд оновчтой Монгол хэлээр хариулна.' },
+        { role: 'user', content: prompt },
+      ],
+      { max_new_tokens: 180, temperature: 0.3, do_sample: false }
+    );
+
+    const generated = out?.[0]?.generated_text;
+    const text = Array.isArray(generated)
+      ? generated[generated.length - 1]?.content || ''
+      : String(generated || '');
+
+    return {
+      ok: true,
+      model: 'Qwen2.5-0.5B (Хөтөч AI)',
+      response: text.trim(),
+    };
+  } catch (err) {
+    browserGeneratorPromise = null;
+    return {
+      ok: false,
+      error: `Хөтчийн Нейро AI ачаалахад алдаа гарлаа: ${err?.message || 'WebGPU/WASM дэмжлэг эсвэл сүлжээг шалгана уу.'}`,
+    };
+  }
+}
+
 export async function interpretWithLocalOllama({
   cyrillicText,
   traditionalText,
   galigText,
   focusedWord = null,
+  issues = [],
   model = 'gemma3:4b',
   endpoint = `${getOllamaBaseUrl()}/api/generate`,
 }) {
-  const targetSection = focusedWord
-    ? `Сонгосон үг: «${focusedWord.cyrillic || focusedWord.coreWord || ''}» (Галиг: «${focusedWord.galig || ''}»).`
-    : '';
-
-  const prompt = [
-    'Чи бол Монгол бичиг болон Монгол хэлний зөв бичих зүйн багш.',
-    'Дараах өгүүлбэрийн утга ба зөв бичгийн онцлогийг зөвхөн 3 товч өгүүлбэрээр Монгол хэлээр тайлбарла:',
-    `Өгүүлбэр: ${cyrillicText || ''}`,
-    `Үсэгчилсэн галиг: ${galigText || ''}`,
-    targetSection,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const prompt = buildTutorPrompt({
+    cyrillicText,
+    traditionalText,
+    galigText,
+    focusedWord,
+    issues,
+  });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120000);
@@ -89,8 +187,8 @@ export async function interpretWithLocalOllama({
       error: aborted
         ? 'Дотоод Ollama сервер хариу өгөх хугацаа хэтэрлээ (120 сек).'
         : isHttpsRemote
-          ? 'Вэб хувилбар (HTTPS) дээр орчуулга ба 64px OCR бүхэлдээ хөтөч дотор ажиллана. Харин Ollama AI нь зөвхөн өөрийн компьютер дээр localhost (http://localhost:11434) асаалттай үед эсвэл гарал үүслийн зөвшөөрөл (OLLAMA_ORIGINS) олгосон үед холбогдоно.'
-          : 'Дотоод Ollama AI (http://localhost:11434) асаагүй байна. Суулгах ба загвар сургах зааврыг ocr_training/AI_GUIDE.md файлаас үзнэ үү.',
+          ? 'Вэб хувилбар (HTTPS) дээр «Хөтчийн Нейро AI» горимыг сонговол ямар ч сервергүйгээр үнэгүй ажиллана. Харин Ollama AI нь зөвхөн өөрийн компьютер дээр localhost асаалттай үед холбогдоно.'
+          : 'Дотоод Ollama AI (http://localhost:11434) асаагүй байна. «Хөтчийн Нейро AI» горимыг ашиглах эсвэл ollama serve ажиллуулна уу.',
     };
   } finally {
     clearTimeout(timer);
