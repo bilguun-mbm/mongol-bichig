@@ -157,15 +157,15 @@
   },
   {
     "cyrillic": "бороо",
-    "traditional": "ᠪᠣᠷᠣᠭ᠎ᠠ",
-    "obliqueTraditional": "ᠪᠣᠷᠣᠭᠠᠨ",
+    "traditional": "ᠪᠣᠷᠤᠭ᠎ᠠ",
+    "obliqueTraditional": "ᠪᠣᠷᠤᠭᠠᠨ",
     "hasFleetingN": true,
-    "transliteration": "борога",
+    "transliteration": "боруга",
     "pos": "Нэр үг",
     "harmony": "эр",
     "meaning": "Үүлнээс дусал болон буух хур тунадас.",
     "shiftType": "V-г-V ба нууц «н»",
-    "shiftExplanation": "«Бороган» үгийн «г» унан «о-а» нийлж «оо» урт эгшиг болсон, нууц «н» нь «борооны» гэж тодорно."
+    "shiftExplanation": "«Боруган» үгийн «г» унан «у-а» нийлж «оо» урт эгшиг болсон, нууц «н» нь «борооны» гэж тодорно."
   },
   {
     "cyrillic": "үүл",
@@ -217,27 +217,27 @@
   },
   {
     "cyrillic": "ногоо",
-    "traditional": "ᠨᠣᠭᠣᠭ᠎ᠠ",
-    "obliqueTraditional": "ᠨᠣᠭᠣᠭᠠᠨ",
+    "traditional": "ᠨᠣᠭᠤᠭ᠎ᠠ",
+    "obliqueTraditional": "ᠨᠣᠭᠤᠭᠠᠨ",
     "hasFleetingN": true,
-    "transliteration": "ногога",
+    "transliteration": "ногуга",
     "pos": "Нэр үг",
     "harmony": "эр",
     "meaning": "Ургамлын ногоон хэсэг, хүнсний ногоо.",
     "shiftType": "V-г-V ба уруулших",
-    "shiftExplanation": "«Ногоган» үгийн хоёр дахь «г» гээгдэн «о-а» уруулшиж «оо» урт эгшиг болсон."
+    "shiftExplanation": "«Ногуган» үгийн хоёр дахь «г» гээгдэн «у-а» уруулшиж «оо» урт эгшиг болсон."
   },
   {
     "cyrillic": "тогоо",
-    "traditional": "ᠲᠣᠭᠣᠭ᠎ᠠ",
-    "obliqueTraditional": "ᠲᠣᠭᠣᠭᠠᠨ",
+    "traditional": "ᠲᠣᠭᠤᠭ᠎ᠠ",
+    "obliqueTraditional": "ᠲᠣᠭᠤᠭᠠᠨ",
     "hasFleetingN": true,
-    "transliteration": "тогога",
+    "transliteration": "тогуга",
     "pos": "Нэр үг",
     "harmony": "эр",
     "meaning": "Хоол унд чанах, буцалгах дугуй амтай сав.",
     "shiftType": "V-г-V ба уруулших",
-    "shiftExplanation": "«Тогоган» үгийн төгсгөлийн «г» унан «оо» урт эгшиг үүссэн, нууц «н»-тэй."
+    "shiftExplanation": "«Тогуган» үгийн төгсгөлийн «г» унан «оо» урт эгшиг үүссэн, нууц «н»-тэй."
   },
   {
     "cyrillic": "хуруу",
@@ -373,15 +373,15 @@
   },
   {
     "cyrillic": "ногоон",
-    "traditional": "ᠨᠣᠭᠣᠭᠠᠨ",
-    "obliqueTraditional": "ᠨᠣᠭᠣᠭᠠᠨ",
+    "traditional": "ᠨᠣᠭᠤᠭᠠᠨ",
+    "obliqueTraditional": "ᠨᠣᠭᠤᠭᠠᠨ",
     "hasFleetingN": false,
-    "transliteration": "ногоган",
+    "transliteration": "ногуган",
     "pos": "Тэмдэг нэр",
     "harmony": "эр",
     "meaning": "Зүлэг, ургамлын адил ногоон өнгө.",
     "shiftType": "V-г-V ба уруулших",
-    "shiftExplanation": "«Ногоган» үгийн төгсгөлийн «г» унаж «оо» урт эгшиг болсон."
+    "shiftExplanation": "«Ногуган» үгийн төгсгөлийн «г» унаж «оо» урт эгшиг болсон."
   },
   {
     "cyrillic": "шар",
@@ -409,15 +409,15 @@
   },
   {
     "cyrillic": "долоо",
-    "traditional": "ᠳᠣᠯᠣᠭ᠎ᠠ",
-    "obliqueTraditional": "ᠳᠣᠯᠣᠭᠠᠨ",
+    "traditional": "ᠳᠣᠯᠤᠭ᠎ᠠ",
+    "obliqueTraditional": "ᠳᠣᠯᠤᠭᠠᠨ",
     "hasFleetingN": true,
-    "transliteration": "долога",
+    "transliteration": "долуга",
     "pos": "Тооны нэр",
     "harmony": "эр",
     "meaning": "Зургаагийн дараах 7 гэсэн тоо.",
     "shiftType": "V-г-V ба нууц «н»",
-    "shiftExplanation": "«Дологан» үгийн «г» унан «оо» урт эгшиг болж, эцсийн нууц «н» нь «долооноос» гэх мэтэд гарна."
+    "shiftExplanation": "«Долуган» үгийн «г» унан «оо» урт эгшиг болж, эцсийн нууц «н» нь «долооноос» гэх мэтэд гарна."
   },
   {
     "cyrillic": "зургаа",
@@ -577,15 +577,15 @@
   },
   {
     "cyrillic": "монгол",
-    "traditional": "ᠮᠣᠩᠭᠣᠯ",
-    "obliqueTraditional": "ᠮᠣᠩᠭᠣᠯ",
+    "traditional": "ᠮᠣᠩᠭᠤᠯ",
+    "obliqueTraditional": "ᠮᠣᠩᠭᠤᠯ",
     "hasFleetingN": false,
-    "transliteration": "монггол",
+    "transliteration": "монггул",
     "pos": "Нэр үг",
     "harmony": "эр",
     "meaning": "Төв Азийн уугуул ард түмэн, улс үндэстэн.",
-    "shiftType": "нг-г нийлэмж",
-    "shiftExplanation": "Уламжлалт бичигт «монггол» буюу ардаа «нг» (ᠩ) ба «г» (ᠭ) хоёр үсэг дараалан бичигддэг."
+    "shiftType": "нг-г ба нэгдүгээр бус үеийн у",
+    "shiftExplanation": "Уламжлалт бичигт «монггул» буюу ардаа «нг» (ᠩ) ба «г» (ᠭ) хоёр үсэг дараалж, нэгдүгээр бус үед уруулын эгшиг «у» (ᠤ)-аар бичигдэнэ."
   },
   {
     "cyrillic": "зүрх",
@@ -685,15 +685,15 @@
   },
   {
     "cyrillic": "өглөө",
-    "traditional": "ᠥᠭᠯᠥᠭᠡ",
-    "obliqueTraditional": "ᠥᠭᠯᠥᠭᠡ",
+    "traditional": "ᠥᠭᠯᠦᠭᠡ",
+    "obliqueTraditional": "ᠥᠭᠯᠦᠭᠡ",
     "hasFleetingN": false,
-    "transliteration": "өглөгэ",
+    "transliteration": "өглүгэ",
     "pos": "Нэр үг",
     "harmony": "эм",
     "meaning": "Нар мандах үеэс үд хүртэлх өдрийн эхэн хэсэг.",
     "shiftType": "V-г-V ба уруулших",
-    "shiftExplanation": "«Өглөгэ» үгийн хоёр дахь «г» унан «ө-э» нийлж «өө» урт эгшиг болсон."
+    "shiftExplanation": "«Өглүгэ» үгийн хоёр дахь «г» унан «ү-э» нийлж «өө» урт эгшиг болсон."
   },
   {
     "cyrillic": "суу",

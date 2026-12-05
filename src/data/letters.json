@@ -159,7 +159,7 @@
       "examples": {
         "initial": { "cyrillic": "өдөр", "traditional": "ᠡᠳᠦᠷ", "meaning": "өдөр" },
         "medial": { "cyrillic": "мөнгө", "traditional": "ᠮᠥᠩᠭᠦ", "meaning": "мөнгө" },
-        "final": { "cyrillic": "төр", "traditional": "ᠲᠥᠷᠥ", "meaning": "төр" }
+        "final": { "cyrillic": "төр", "traditional": "ᠲᠥᠷᠦ", "meaning": "төр" }
       }
     },
     {
@@ -208,7 +208,7 @@
       },
       "examples": {
         "initial": { "cyrillic": "ном", "traditional": "ᠨᠣᠮ", "meaning": "ном" },
-        "medial": { "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠣᠯ", "meaning": "монгол" },
+        "medial": { "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠤᠯ", "meaning": "монгол" },
         "final": { "cyrillic": "хаан", "traditional": "ᠬᠠᠭᠠᠨ", "meaning": "хаан" }
       },
       "syllables": { "а": "ᠨᠠ", "э": "ᠨᠡ", "и": "ᠨᠢ", "о": "ᠨᠣ", "у": "ᠨᠤ", "ө": "ᠨᠥ", "ү": "ᠨᠦ" }
@@ -234,7 +234,7 @@
       },
       "examples": {
         "initial": { "cyrillic": "—", "traditional": "ᠩ", "meaning": "эхэнд ордоггүй" },
-        "medial": { "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠣᠯ", "meaning": "монгол" },
+        "medial": { "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠤᠯ", "meaning": "монгол" },
         "final": { "cyrillic": "байшин", "traditional": "ᠪᠠᠶᠢᠰᠢᠩ", "meaning": "байшин" }
       },
       "syllables": { "а": "ᠩᠠ", "э": "ᠩᠡ", "и": "ᠩᠢ", "о": "ᠩᠣ", "у": "ᠩᠤ", "ө": "ᠩᠥ", "ү": "ᠩᠦ" }
@@ -572,7 +572,7 @@
       },
       "examples": {
         "initial": { "cyrillic": "явах", "traditional": "ᠶᠠᠪᠤᠬᠤ", "meaning": "явах" },
-        "medial": { "cyrillic": "соёл", "traditional": "ᠰᠣᠶᠣᠯ", "meaning": "соёл" },
+        "medial": { "cyrillic": "соёл", "traditional": "ᠰᠣᠶᠤᠯ", "meaning": "соёл" },
         "final": { "cyrillic": "сайн", "traditional": "ᠰᠠᠶᠢᠨ", "meaning": "сайн" }
       },
       "syllables": { "а": "ᠶᠠ", "э": "ᠶᠡ", "и": "ᠶᠢ", "о": "ᠶᠣ", "у": "ᠶᠤ", "ө": "ᠶᠥ", "ү": "ᠶᠦ" }
@@ -598,7 +598,7 @@
       },
       "examples": {
         "initial": { "cyrillic": "радио", "traditional": "ᠷᠠᠳᠢᠣ", "meaning": "радио" },
-        "medial": { "cyrillic": "бороо", "traditional": "ᠪᠣᠷᠣᠭ᠎ᠠ", "meaning": "бороо" },
+        "medial": { "cyrillic": "бороо", "traditional": "ᠪᠣᠷᠤᠭ᠎ᠠ", "meaning": "бороо" },
         "final": { "cyrillic": "гэр", "traditional": "ᠭᠡᠷ", "meaning": "гэр" }
       },
       "syllables": { "а": "ᠷᠠ", "э": "ᠷᠡ", "и": "ᠷᠢ", "о": "ᠷᠣ", "у": "ᠷᠤ", "ө": "ᠷᠥ", "ү": "ᠷᠦ" }

@@ -8,6 +8,7 @@ import {
   grammarRules,
   translateText,
 } from '../src/engine/morphology.js';
+import { traditionalToGalig } from '../src/engine/transliterate.js';
 import { normalizeMongolianUnicode, postprocessMongolianText } from '../src/ocr/postprocess.js';
 import { decodeCtcLogits } from '../src/ocr/onnxEngine.js';
 
@@ -30,7 +31,7 @@ const regularCases = [
   ['ном', 'ᠨᠣᠮ'],
   ['гэр', 'ᠭᠡᠷ'],
   ['багш', 'ᠪᠠᠭᠰᠢ'],
-  ['монгол', 'ᠮᠣᠩᠭᠣᠯ'],
+  ['монгол', 'ᠮᠣᠩᠭᠤᠯ'],
   ['бичиг', 'ᠪᠢᠴᠢᠭ'],
 ];
 
@@ -116,10 +117,35 @@ check('Reverse Traditional -> Cyrillic & NNBSP sentence preservation', () => {
   assert.equal(analyzeTraditionalWord('ᠠᠭᠤᠯᠠ').output, 'уул');
   assert.equal(analyzeTraditionalWord(`ᠮᠣᠳᠤᠨ${NNBSP}ᠤ`).output, 'модны');
 
-  const sentence = `ᠮᠣᠩᠭᠣᠯ ᠤᠯᠤᠰ${NNBSP}ᠤᠨ ᠲᠡᠦᠬᠡ`;
+  const sentence = `ᠮᠣᠩᠭᠤᠯ ᠤᠯᠤᠰ${NNBSP}ᠤᠨ ᠲᠡᠦᠬᠡ`;
   const tr = translateText(sentence, 'trad-to-cyr');
   assert.equal(tr.tokens.length, 3);
   assert.equal(tr.outputText, 'монгол улсын түүх');
+
+  // Visually equivalent fallback: ᠮᠣᠩᠭᠣᠯ (Kimo) and ᠮᠣᠩᠭᠤᠯ (school/galig) both map to монгол
+  assert.equal(analyzeTraditionalWord('ᠮᠣᠩᠭᠣᠯ').output, 'монгол');
+  assert.equal(analyzeTraditionalWord('ᠮᠣᠩᠭᠤᠯ').output, 'монгол');
+});
+
+// 6a. Галиг, сонгодог «о/ө -> у/ү» дүрэм, Монгол тоо болон Kimo тест өгүүлбэр
+check('Galig transliteration, digit conversion & Kimo test sentence', () => {
+  const kimoCyr = 'Монголын ард түмэн сэргэг байг ээ.';
+  const tradRes = translateText(kimoCyr, 'cyr-to-trad');
+  assert.equal(tradRes.outputText, `ᠮᠣᠩᠭᠤᠯ${NNBSP}ᠤᠨ ᠠᠷᠠᠳ ᠲᠦᠮᠡᠨ ᠰᠡᠷᠭᠡᠭ ᠪᠠᠶᠢᠭ${NNBSP}ᠡᠡ᠃`);
+  assert.equal(tradRes.galigText, 'монггул-ун арад түмэн сэргэг байиг-ээ.');
+  assert.equal(traditionalToGalig('ᠮᠣᠩᠭᠤᠯ'), 'монггул');
+
+  // Round-trip both school output and Kimo output back to Cyrillic
+  assert.equal(translateText(tradRes.outputText, 'trad-to-cyr').outputText, 'монголын ард түмэн сэргэг байг ээ.');
+  assert.equal(
+    translateText(`ᠮᠣᠩᠭᠣᠯ${NNBSP}ᠤ᠋ᠨ ᠠᠷᠠᠳ ᠲᠦᠮᠡᠨ ᠰᠡᠷᢉᠡᢉ ᠪᠠᠶᠢᠭ${NNBSP}ᠡᠡ᠃`, 'trad-to-cyr').outputText,
+    'монголын ард түмэн сэргэг байг ээ.'
+  );
+
+  // Number conversion toggle (0-9 -> ᠐-᠙)
+  const numRes = translateText('2026 оны монгол бичиг', 'cyr-to-trad', { convertNumbers: true });
+  assert.ok(numRes.outputText.includes('᠒᠐᠒᠖'));
+  assert.ok(numRes.outputText.includes('ᠮᠣᠩᠭᠤᠯ'));
 });
 
 // 6b. Олон өгүүлбэр ба цогцолбор (Paragraph + Mongolian punctuation)
@@ -178,9 +204,9 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   const puaText = '\uE29C\uE27C\uE2D2'; // н + о + м
   assert.equal(normalizeMongolianUnicode(puaText), 'ᠨᠣᠮ');
 
-  // Visually ambiguous o/u check (ᠮᠤᠩᠭᠤᠯ -> ᠮᠣᠩᠭᠣᠯ)
+  // Visually ambiguous o/u check (ᠮᠤᠩᠭᠤᠯ -> ᠮᠣᠩᠭᠤᠯ)
   const post = postprocessMongolianText('ᠮᠤᠩᠭᠤᠯ');
-  assert.equal(post.traditionalText, 'ᠮᠣᠩᠭᠣᠯ');
+  assert.equal(post.traditionalText, 'ᠮᠣᠩᠭᠤᠯ');
   assert.equal(post.cyrillicText, 'монгол');
 
   // CTC greedy decoder sanity test

@@ -8,11 +8,14 @@ import {
   getEffectiveHarmony,
 } from './harmony.js';
 import {
+  convertDigitsToArabic,
+  convertDigitsToMongolian,
   cyrillicToTraditionalRuleBased,
   endsWithTraditionalVowel,
   getLastTraditionalLetter,
   normalizeTraditionalVisual,
   traditionalToCyrillicRuleBased,
+  traditionalToGalig,
 } from './transliterate.js';
 
 export const NNBSP = '\u202F';
@@ -24,14 +27,25 @@ const dictMap = new Map();
 const tradIrregularsMap = new Map();
 const tradDictMap = new Map();
 const obliqueTradMap = new Map();
+const tradIrregularsVisualMap = new Map();
+const tradDictVisualMap = new Map();
+const obliqueTradVisualMap = new Map();
 const visualHomographMap = new Map();
 
 for (const entry of irregulars) {
   const key = entry.cyrillic.toLowerCase();
   irregularsMap.set(key, entry);
   tradIrregularsMap.set(entry.traditional, entry);
+  const visTrad = normalizeTraditionalVisual(entry.traditional);
+  if (!tradIrregularsVisualMap.has(visTrad)) {
+    tradIrregularsVisualMap.set(visTrad, entry);
+  }
   if (entry.obliqueTraditional && entry.obliqueTraditional !== entry.traditional) {
     obliqueTradMap.set(entry.obliqueTraditional, entry);
+    const visObl = normalizeTraditionalVisual(entry.obliqueTraditional);
+    if (!obliqueTradVisualMap.has(visObl)) {
+      obliqueTradVisualMap.set(visObl, entry);
+    }
   }
 }
 
@@ -43,9 +57,17 @@ for (const entry of dictionary.words) {
   if (!tradDictMap.has(entry.traditional)) {
     tradDictMap.set(entry.traditional, entry);
   }
+  const visTrad = normalizeTraditionalVisual(entry.traditional);
+  if (!tradDictVisualMap.has(visTrad)) {
+    tradDictVisualMap.set(visTrad, entry);
+  }
   if (entry.obliqueTraditional && entry.obliqueTraditional !== entry.traditional) {
     if (!obliqueTradMap.has(entry.obliqueTraditional)) {
       obliqueTradMap.set(entry.obliqueTraditional, entry);
+    }
+    const visObl = normalizeTraditionalVisual(entry.obliqueTraditional);
+    if (!obliqueTradVisualMap.has(visObl)) {
+      obliqueTradVisualMap.set(visObl, entry);
     }
   }
 }
@@ -488,12 +510,15 @@ function mapPunctTradToCyr(p) {
 /**
  * Кирилл ганц үгийг бүрэн шинжилж X-Ray бүтэц болон Монгол бичгийг гаргах
  */
-export function analyzeCyrillicWord(rawToken) {
+export function analyzeCyrillicWord(rawToken, options = {}) {
+  const { convertNumbers = false } = options;
   const match = rawToken.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}-]+)([^\p{L}\p{N}]*)$/u);
   if (!match) {
+    const out = mapPunctCyrToTrad(rawToken);
     return {
       input: rawToken,
-      output: mapPunctCyrToTrad(rawToken),
+      output: out,
+      galig: traditionalToGalig(out),
       direction: 'cyr-to-trad',
       segments: [],
       isPunctuation: true,
@@ -503,13 +528,16 @@ export function analyzeCyrillicWord(rawToken) {
   const [, leadPunct, coreWord, trailPunct] = match;
   const lower = coreWord.toLowerCase();
 
-  // Хэрэв тоон утга бол тэр чигээр нь үлдээнэ
+  // Хэрэв тоон утга бол тохиргооноос хамаарч Араб эсвэл Монгол тоогоор гаргана
   if (/^\d+$/.test(coreWord)) {
+    const numTrad = convertNumbers ? convertDigitsToMongolian(coreWord) : coreWord;
+    const fullOut = mapPunctCyrToTrad(leadPunct) + numTrad + mapPunctCyrToTrad(trailPunct);
     return {
       input: rawToken,
-      output: rawToken,
+      output: fullOut,
+      galig: traditionalToGalig(fullOut),
       direction: 'cyr-to-trad',
-      segments: [{ type: 'root', cyrillic: coreWord, traditional: coreWord, label: 'Тоо', explanation: 'Тоон тэмдэглэгээ' }],
+      segments: [{ type: 'root', cyrillic: coreWord, traditional: numTrad, label: 'Тоо', explanation: convertNumbers ? 'Монгол бичгийн тоо (᠐–᠙)' : 'Тоон тэмдэглэгээ' }],
       isPunctuation: false,
     };
   }
@@ -573,13 +601,15 @@ export function analyzeCyrillicWord(rawToken) {
     homographs = homographByCyrillic.get(stem);
   }
 
-  const output = mapPunctCyrToTrad(leadPunct) + runningTrad + mapPunctCyrToTrad(trailPunct);
+  const rawOutput = mapPunctCyrToTrad(leadPunct) + runningTrad + mapPunctCyrToTrad(trailPunct);
+  const output = convertNumbers ? convertDigitsToMongolian(rawOutput) : rawOutput;
 
   return {
     input: rawToken,
     coreWord,
     stem,
     output,
+    galig: traditionalToGalig(output),
     direction: 'cyr-to-trad',
     harmony,
     segments,
@@ -615,6 +645,7 @@ export function analyzeTraditionalWord(rawToken) {
     return {
       input: rawToken,
       output: mapPunctTradToCyr(rawToken),
+      galig: traditionalToGalig(rawToken),
       direction: 'trad-to-cyr',
       segments: [],
       isPunctuation: true,
@@ -622,39 +653,74 @@ export function analyzeTraditionalWord(rawToken) {
   }
 
   const [, leadPunct, coreWord, trailPunct] = match;
+  if (/^[\u1810-\u1819]+$/.test(coreWord)) {
+    const numCyr = convertDigitsToArabic(coreWord);
+    return {
+      input: rawToken,
+      coreWord,
+      stem: numCyr,
+      output: mapPunctTradToCyr(leadPunct) + numCyr + mapPunctTradToCyr(trailPunct),
+      galig: traditionalToGalig(rawToken),
+      direction: 'trad-to-cyr',
+      harmony: 'саармаг',
+      segments: [{ type: 'root', cyrillic: numCyr, traditional: coreWord, label: 'Тоо', explanation: 'Монгол бичгийн тоо (᠐–᠙)' }],
+      irregular: null,
+      fleetingN: null,
+      homographs: null,
+      definition: null,
+    };
+  }
+
   // Салж бичигддэг нөхцөлүүд NNBSP (\u202F)-аар тусгаарлагдсан байна
   const parts = coreWord.split(NNBSP).filter(Boolean);
   const rootTradRaw = parts[0] || coreWord;
   const suffixParts = parts.slice(1);
+  const visKey = normalizeTraditionalVisual(rootTradRaw);
 
-  // Толь бичгээс хайх (уламжлалт, үндсэн, нууц н-тэй хувилбар)
-  let entry = null;
-  let isIrregular = false;
-  let hadObliqueN = false;
-
-  if (tradIrregularsMap.has(rootTradRaw)) {
-    entry = tradIrregularsMap.get(rootTradRaw);
-    isIrregular = true;
-  } else if (obliqueTradMap.has(rootTradRaw)) {
-    entry = obliqueTradMap.get(rootTradRaw);
-    isIrregular = irregularsMap.has(entry.cyrillic.toLowerCase());
-    hadObliqueN = true;
-  } else if (tradDictMap.has(rootTradRaw)) {
-    entry = tradDictMap.get(rootTradRaw);
-  } else if (rootTradRaw.endsWith('\u1828')) {
-    const withoutN = rootTradRaw.slice(0, -1);
-    if (tradIrregularsMap.has(withoutN) && tradIrregularsMap.get(withoutN).hasFleetingN) {
-      entry = tradIrregularsMap.get(withoutN);
-      isIrregular = true;
-      hadObliqueN = true;
-    } else if (tradDictMap.has(withoutN) && tradDictMap.get(withoutN).hasFleetingN) {
-      entry = tradDictMap.get(withoutN);
-      hadObliqueN = true;
+  // Толь бичгээс хайх (1. яг таарсан -> 2. визуал жигдрүүлсэн ᠣ/ᠤ, ᠥ/ᠦ, ᢉ/ᠭ)
+  // Дагаваргүй ганцаар орсон үед (ж: ᠲᠦᠮᠡᠨ -> түмэн) шууд толийг нууц «н»-тэй үндсээс урьтал болгоно
+  const lookupTradMaps = (key, irrMap, dMap, oblMap) => {
+    if (irrMap.has(key)) {
+      return { entry: irrMap.get(key), isIrregular: true, hadObliqueN: false };
     }
-  }
+    if (suffixParts.length === 0) {
+      if (dMap.has(key)) {
+        return { entry: dMap.get(key), isIrregular: false, hadObliqueN: false };
+      }
+      if (oblMap.has(key)) {
+        const hit = oblMap.get(key);
+        return { entry: hit, isIrregular: irregularsMap.has(hit.cyrillic.toLowerCase()), hadObliqueN: true };
+      }
+    } else {
+      if (oblMap.has(key)) {
+        const hit = oblMap.get(key);
+        return { entry: hit, isIrregular: irregularsMap.has(hit.cyrillic.toLowerCase()), hadObliqueN: true };
+      }
+      if (dMap.has(key)) {
+        return { entry: dMap.get(key), isIrregular: false, hadObliqueN: false };
+      }
+    }
+    if (key.endsWith('\u1828')) {
+      const withoutN = key.slice(0, -1);
+      if (irrMap.has(withoutN) && irrMap.get(withoutN).hasFleetingN) {
+        return { entry: irrMap.get(withoutN), isIrregular: true, hadObliqueN: true };
+      }
+      if (dMap.has(withoutN) && dMap.get(withoutN).hasFleetingN) {
+        return { entry: dMap.get(withoutN), isIrregular: false, hadObliqueN: true };
+      }
+    }
+    return null;
+  };
+
+  const found =
+    lookupTradMaps(rootTradRaw, tradIrregularsMap, tradDictMap, obliqueTradMap) ||
+    lookupTradMaps(visKey, tradIrregularsVisualMap, tradDictVisualMap, obliqueTradVisualMap);
+
+  const entry = found?.entry || null;
+  const isIrregular = found?.isIrregular || false;
+  const hadObliqueN = found?.hadObliqueN || false;
 
   // Ижил бичлэгтэй үгс шалгах (орхицгүй байсан ч эсвэл визуал түлхүүрээр)
-  const visKey = normalizeTraditionalVisual(rootTradRaw);
   const homographs = suffixParts.length === 0 && visualHomographMap.has(visKey)
     ? visualHomographMap.get(visKey)
     : null;
@@ -696,6 +762,7 @@ export function analyzeTraditionalWord(rawToken) {
     coreWord,
     stem: rootCyrillic,
     output: mapPunctTradToCyr(leadPunct) + cyrillicResult + mapPunctTradToCyr(trailPunct),
+    galig: traditionalToGalig(rawToken),
     direction: 'trad-to-cyr',
     harmony: harmony === 'эр' ? 'эр' : 'эм',
     segments,
@@ -724,7 +791,8 @@ export function analyzeTraditionalWord(rawToken) {
 /**
  * Салж бичигдсэн монгол бичгийн нөхцөлийг кирилл болгох
  */
-function mapTraditionalSuffixToCyrillic(sTrad, currentCyr, harmony, vowelRow, entry, useFleetingN) {
+function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow, entry, useFleetingN) {
+  const sTrad = sTradRaw.replace(/[\u180B-\u180D\u180F]/g, '');
   const isMasc = harmony === 'эр';
   const v = vowelRow; // 'а' | 'э' | 'о' | 'ө'
   const longV = v + v;
@@ -889,6 +957,17 @@ function mapTraditionalSuffixToCyrillic(sTrad, currentCyr, harmony, vowelRow, en
     };
   }
 
+  // Өгүүлбэрийн эцсийн хүч нэмэгдүүлэх сул үг ( ᠡᠡ /  ᠠᠠ)
+  if (sTrad === '\u1821\u1821' || sTrad === '\u1820\u1820') {
+    const particle = sTrad === '\u1821\u1821' ? 'ээ' : 'аа';
+    return {
+      joinedCyrillic: currentCyr + ' ' + particle,
+      suffixCyrillic: particle,
+      label: 'Сул үг',
+      explanation: `Уриалах, хүч нэмэгдүүлэх «${particle}» сул үг.`,
+    };
+  }
+
   // Үл таних салсан нөхцөл
   const fallbackCyr = traditionalToCyrillicRuleBased(sTrad);
   return {
@@ -906,15 +985,18 @@ const POSTPOSED_PARTICLES = {
   нь: { trad: `${NNBSP}ᠨᠢ`, label: 'Хамаатуулах нөхцөл (3-р бие)', explanation: 'Гуравдугаар биеийн «нь» ( ᠨᠢ) хамаатуулах үг салж бичигдэнэ.' },
   маань: { trad: `${NNBSP}ᠮᠠᠨ ᠤ`, label: 'Хамаатуулах нөхцөл (бидний)', explanation: 'Олон тооны «маань» хамаатуулах үг салж бичигдэнэ.' },
   тань: { trad: `${NNBSP}ᠲᠠᠨ ᠤ`, label: 'Хамаатуулах нөхцөл (таны)', explanation: 'Хүндэтгэх «тань» хамаатуулах үг салж бичигдэнэ.' },
+  ээ: { trad: `${NNBSP}ᠡᠡ`, label: 'Сул үг', explanation: 'Уриалах, хүч нэмэгдүүлэх «ээ» ( ᠡᠡ) сул үг нарийн зайгаар холбогдоно.' },
+  аа: { trad: `${NNBSP}ᠠᠠ`, label: 'Сул үг', explanation: 'Уриалах, хүч нэмэгдүүлэх «аа» ( ᠠᠠ) сул үг нарийн зайгаар холбогдоно.' },
 };
 
 /**
  * Текстийг бүтнээр нь орчуулах.
  * ЧУХАЛ: JS-ийн /\s+/ нь \u202F (NNBSP)-г тасалдаг тул зөвхөн /[ \t\r\n]+/ ашиглана!
  */
-export function translateText(text, direction = 'cyr-to-trad') {
+export function translateText(text, direction = 'cyr-to-trad', options = {}) {
+  const { convertNumbers = false } = options;
   if (!text) {
-    return { outputText: '', tokens: [] };
+    return { outputText: '', galigText: '', tokens: [] };
   }
 
   const rawParts = text.split(/([ \t\r\n]+)/);
@@ -930,56 +1012,70 @@ export function translateText(text, direction = 'cyr-to-trad') {
       continue;
     }
 
-    const lowerPart = part.toLowerCase();
-    if (direction === 'cyr-to-trad' && POSTPOSED_PARTICLES[lowerPart] && tokens.length > 0) {
-      const pInfo = POSTPOSED_PARTICLES[lowerPart];
-      const analysis = {
-        input: part,
-        coreWord: part,
-        stem: part,
-        output: pInfo.trad.trimStart(),
-        direction: 'cyr-to-trad',
-        harmony: 'саармаг',
-        segments: [
-          {
-            type: 'inflectional',
-            cyrillic: part,
-            traditional: pInfo.trad,
-            label: pInfo.label,
-            separated: true,
-            explanation: pInfo.explanation,
+    if (direction === 'cyr-to-trad' && tokens.length > 0) {
+      const pMatch = part.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}-]+)([^\p{L}\p{N}]*)$/u);
+      const coreP = pMatch ? pMatch[2].toLowerCase() : part.toLowerCase();
+      if (POSTPOSED_PARTICLES[coreP]) {
+        const pInfo = POSTPOSED_PARTICLES[coreP];
+        const leadP = pMatch ? mapPunctCyrToTrad(pMatch[1]) : '';
+        const trailP = pMatch ? mapPunctCyrToTrad(pMatch[3]) : '';
+        const coreTrad = pInfo.trad.replace(NNBSP, '');
+        const tokenOutput = leadP + coreTrad + trailP;
+        const analysis = {
+          input: part,
+          coreWord: pMatch ? pMatch[2] : part,
+          stem: coreP,
+          output: tokenOutput,
+          galig: traditionalToGalig(pInfo.trad + trailP),
+          direction: 'cyr-to-trad',
+          harmony: 'саармаг',
+          segments: [
+            {
+              type: 'inflectional',
+              cyrillic: pMatch ? pMatch[2] : part,
+              traditional: pInfo.trad,
+              label: pInfo.label,
+              separated: true,
+              explanation: pInfo.explanation,
+            },
+          ],
+          irregular: null,
+          fleetingN: null,
+          homographs: null,
+          definition: {
+            word: coreP,
+            pos: 'Нөхцөл / Бүтээвэр',
+            meaning: pInfo.explanation,
+            source: 'local',
           },
-        ],
-        irregular: null,
-        fleetingN: null,
-        homographs: null,
-        definition: {
-          word: part,
-          pos: 'Нөхцөл / Бүтээвэр',
-          meaning: pInfo.explanation,
-          source: 'local',
-        },
-      };
-      // Өмнөх хоосон зайг NNBSP-ээр сольж үндэсний бичигт жинхэнэ салж бичигддэг нөхцөл болгоно
-      if (outputParts.length > 0 && /^[ \t]+$/.test(outputParts[outputParts.length - 1])) {
-        outputParts[outputParts.length - 1] = NNBSP;
+        };
+        // Өмнөх хоосон зайг NNBSP-ээр сольж үндэсний бичигт жинхэнэ салж бичигддэг нөхцөл болгоно
+        if (outputParts.length > 0 && /^[ \t]+$/.test(outputParts[outputParts.length - 1])) {
+          outputParts[outputParts.length - 1] = NNBSP;
+        }
+        tokens.push(analysis);
+        outputParts.push(tokenOutput);
+        continue;
       }
-      tokens.push(analysis);
-      outputParts.push(pInfo.trad.replace(NNBSP, ''));
-      continue;
     }
 
     const analysis =
       direction === 'cyr-to-trad'
-        ? analyzeCyrillicWord(part)
+        ? analyzeCyrillicWord(part, { convertNumbers })
         : analyzeTraditionalWord(part);
 
     tokens.push(analysis);
     outputParts.push(analysis.output);
   }
 
+  const outputText = outputParts.join('');
+  const galigText = direction === 'cyr-to-trad'
+    ? traditionalToGalig(outputText)
+    : traditionalToGalig(text);
+
   return {
-    outputText: outputParts.join(''),
+    outputText,
+    galigText,
     tokens,
   };
 }

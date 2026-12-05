@@ -57,7 +57,7 @@ export default function Header({
                   Монгол Бичиг
                 </h1>
                 <span className="mongol-inline text-base text-[var(--accent-seal)] hidden sm:inline">
-                  ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ
+                  ᠮᠣᠩᠭᠤᠯ ᠪᠢᠴᠢᠭ
                 </span>
               </div>
               <p className="text-xs text-[var(--ink-muted)]">

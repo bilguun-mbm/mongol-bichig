@@ -137,8 +137,17 @@ export default function MorphologicalXRay({
                   {activeToken.direction === 'cyr-to-trad' ? activeToken.coreWord || activeToken.input : activeToken.output}
                 </span>
                 <span className="px-2.5 py-0.5 text-xs font-medium border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]">
-                  {activeToken.harmony === 'эр' ? 'Эр эгшигтэй үг' : 'Эм эгшигтэй үг'}
+                  {activeToken.harmony === 'эр'
+                    ? 'Эр эгшигтэй үг'
+                    : activeToken.harmony === 'эм'
+                    ? 'Эм эгшигтэй үг'
+                    : 'Сул үг / Саармаг'}
                 </span>
+                {activeToken.galig && (
+                  <span className="px-2.5 py-0.5 text-xs font-medium border border-[var(--accent-lapis)]/40 bg-[var(--accent-lapis)]/8 text-[var(--accent-lapis)]">
+                    Галиг: {activeToken.galig}
+                  </span>
+                )}
                 {activeToken.irregular && (
                   <button
                     type="button"
@@ -146,7 +155,7 @@ export default function MorphologicalXRay({
                     className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium border border-[var(--accent-gold)]/50 bg-[var(--accent-gold)]/10 text-[var(--accent-gold)] cursor-pointer"
                   >
                     <History className="w-3.5 h-3.5" />
-                    Уламжлалт бичлэг: {activeToken.irregular.transliteration}
+                    Уламжлалт хувьсал: {activeToken.irregular.transliteration}
                   </button>
                 )}
               </div>

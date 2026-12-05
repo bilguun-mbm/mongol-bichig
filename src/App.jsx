@@ -156,7 +156,7 @@ export default function App() {
               Кирилл болон Үндэсний бичгийн хөрвүүлэгч, Medle сургалт, хурдан уншлага ба зураг таних цахим талбар.
             </p>
             <p className="mongol-inline text-sm text-[var(--ink-secondary)]">
-              ᠮᠣᠩᠭᠣᠯ ᠦᠨᠳᠦᠰᠦᠨ ᠦ ᠪᠢᠴᠢᠭ
+              ᠮᠣᠩᠭᠤᠯ ᠦᠨᠳᠦᠰᠦᠨ ᠦ ᠪᠢᠴᠢᠭ
             </p>
           </div>
 

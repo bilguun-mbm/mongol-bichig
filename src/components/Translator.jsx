@@ -1,16 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Check, Copy, Eraser, Keyboard, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Eraser, Keyboard, Settings, Sparkles } from 'lucide-react';
 import { translateText } from '../engine/morphology.js';
+import { traditionalToGalig } from '../engine/transliterate.js';
 import MorphologicalXRay from './MorphologicalXRay.jsx';
 import { UlziiDivider } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 
 const QUICK_EXAMPLES = [
-  { group: 'Уламжлалт', items: ['дээл', 'түүх', 'уул', 'хаан', 'нүүр', 'сүү', 'баатар', 'ерөөл'] },
+  { group: 'Уламжлалт', items: ['монгол', 'дээл', 'түүх', 'уул', 'хаан', 'нүүр', 'сүү', 'баатар', 'ерөөл'] },
   { group: 'Олон нөхцөлт', items: ['сургуулиудаасаа', 'ямааныхаа', 'модноосоо', 'дээлтэйгээ', 'сурагчдадаа', 'ажилчдын'] },
   { group: 'Ижил бичлэг', items: ['хар', 'хана', 'эр'] },
 ];
 
+const KIMO_SAMPLE = 'Монголын ард түмэн сэргэг байг ээ.';
 const QUICK_PARAGRAPH =
   'Монгол улсын түүх, соёл, уламжлалт бичиг ба баатарлаг ард түмэн.\nӨвөг дээдэс маань эрдэм мэдлэг, төрөлх хэл бичгээ нандигнан хадгалж ирсэн билээ.';
 
@@ -29,11 +31,18 @@ export default function Translator({
   fontStyle,
 }) {
   const [copied, setCopied] = useState(false);
+  const [copiedGalig, setCopiedGalig] = useState(false);
   const [textSize, setTextSize] = useState('lg');
   const [showPalette, setShowPalette] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showGalig, setShowGalig] = useState(true);
+  const [convertNumbers, setConvertNumbers] = useState(false);
   const [selectedHomographs, setSelectedHomographs] = useState({});
 
-  const result = useMemo(() => translateText(inputText, direction), [inputText, direction]);
+  const result = useMemo(
+    () => translateText(inputText, direction, { convertNumbers }),
+    [inputText, direction, convertNumbers]
+  );
 
   const effectiveOutput = useMemo(() => {
     const chosenKeys = Object.keys(selectedHomographs);
@@ -66,6 +75,12 @@ export default function Translator({
     return out.join('');
   }, [inputText, direction, result, selectedHomographs]);
 
+  const effectiveGalig = useMemo(() => {
+    if (!inputText.trim()) return '';
+    if (Object.keys(selectedHomographs).length === 0) return result.galigText || '';
+    return direction === 'cyr-to-trad' ? traditionalToGalig(effectiveOutput) : result.galigText || '';
+  }, [inputText, direction, result.galigText, effectiveOutput, selectedHomographs]);
+
   function handleSwapDirection() {
     const nextDir = direction === 'cyr-to-trad' ? 'trad-to-cyr' : 'cyr-to-trad';
     setDirection(nextDir);
@@ -81,6 +96,17 @@ export default function Translator({
       await navigator.clipboard.writeText(effectiveOutput);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Зөвшөөрөлгүй үед алдаа шидэхгүй
+    }
+  }
+
+  async function handleCopyGalig() {
+    if (!effectiveGalig) return;
+    try {
+      await navigator.clipboard.writeText(effectiveGalig);
+      setCopiedGalig(true);
+      setTimeout(() => setCopiedGalig(false), 1800);
     } catch {
       // Зөвшөөрөлгүй үед алдаа шидэхгүй
     }
@@ -154,15 +180,62 @@ export default function Translator({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleExampleClick(QUICK_PARAGRAPH)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[var(--accent-gold)]/50 bg-[var(--bg-canvas)] text-xs font-semibold text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/10 transition-colors cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Цогцолбор өгүүлбэр турших
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleExampleClick(KIMO_SAMPLE)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[var(--accent-lapis)]/40 bg-[var(--bg-canvas)] text-xs font-semibold text-[var(--accent-lapis)] hover:bg-[var(--accent-lapis)]/10 transition-colors cursor-pointer"
+            >
+              Жишээ өгүүлбэр (Галиг)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExampleClick(QUICK_PARAGRAPH)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[var(--accent-gold)]/50 bg-[var(--bg-canvas)] text-xs font-semibold text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/10 transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Цогцолбор өгүүлбэр турших
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSettings((v) => !v)}
+              title="Хөрвүүлэлтийн тохиргоо"
+              aria-expanded={showSettings}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 border text-xs font-semibold transition-colors cursor-pointer ${
+                showSettings
+                  ? 'bg-[var(--accent-lapis)] text-white border-transparent'
+                  : 'border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <Settings className="w-3.5 h-3.5" />
+              Тохиргоо
+            </button>
+          </div>
         </div>
+
+        {/* Тохиргооны самбар */}
+        {showSettings && (
+          <div className="p-3 border border-[var(--line-hairline)] bg-[var(--bg-canvas)]/80 flex flex-wrap items-center gap-5 text-xs">
+            <label className="inline-flex items-center gap-2 cursor-pointer text-[var(--ink-primary)] select-none">
+              <input
+                type="checkbox"
+                checked={showGalig}
+                onChange={(e) => setShowGalig(e.target.checked)}
+                className="accent-[var(--accent-lapis)] w-4 h-4 cursor-pointer"
+              />
+              <span className="font-medium">Галиг харуулах (үсэгчилсэн галиглал)</span>
+            </label>
+            <label className="inline-flex items-center gap-2 cursor-pointer text-[var(--ink-primary)] select-none">
+              <input
+                type="checkbox"
+                checked={convertNumbers}
+                onChange={(e) => setConvertNumbers(e.target.checked)}
+                className="accent-[var(--accent-lapis)] w-4 h-4 cursor-pointer"
+              />
+              <span className="font-medium">Тоог монгол тоонд хөрвүүлэх (0–9 → ᠐–᠙)</span>
+            </label>
+          </div>
+        )}
 
         {/* Түргэн жишээ үгс */}
         <div className="space-y-1.5 pt-1 border-t border-[var(--line-hairline)]/60">
@@ -331,6 +404,25 @@ export default function Translator({
               </div>
             )}
           </div>
+
+          {showGalig && effectiveGalig.trim() && (
+            <div className="px-4 py-2.5 border-t border-[var(--line-hairline)] bg-[var(--bg-subtle)]/35 flex items-start justify-between gap-3">
+              <div className="text-xs leading-relaxed">
+                <span className="font-bold text-[var(--accent-lapis)] mr-2">Галиг:</span>
+                <span className="text-[var(--ink-primary)] font-medium select-text whitespace-pre-wrap">
+                  {effectiveGalig}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyGalig}
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium border border-[var(--line-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] shrink-0 cursor-pointer"
+              >
+                {copiedGalig ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                {copiedGalig ? 'Хууллаа' : 'Галиг хуулах'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
       </ElasticWaterSurface>

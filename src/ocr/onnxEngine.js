@@ -526,7 +526,7 @@ function buildLexiconBank() {
   }
   const commonInflected = [
     `ᠤᠯᠤᠰ${NNBSP}ᠤᠨ`,
-    `ᠮᠣᠩᠭᠣᠯ${NNBSP}ᠤᠨ`,
+    `ᠮᠣᠩᠭᠤᠯ${NNBSP}ᠤᠨ`,
     `ᠮᠣᠳᠤᠨ${NNBSP}ᠤ`,
     `ᠢᠮᠠᠭᠠᠨ${NNBSP}ᠤ`,
     `ᠳᠡᠪᠡᠯ${NNBSP}ᠲᠡᠢ`,

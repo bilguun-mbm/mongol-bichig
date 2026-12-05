@@ -109,7 +109,7 @@
     { "id": "tc7", "cyrillic": "ус", "traditional": "ᠤᠰᠤ", "teeth": 2, "loops": 2, "dots": 0, "hint": "У (гэдэс), С (завж), У (гэдэс) — нийт 2 гэдэс." },
     { "id": "tc8", "cyrillic": "газар", "traditional": "ᠭᠠᠵᠠᠷ", "teeth": 4, "loops": 0, "dots": 2, "hint": "Эр Г (2 шүд, 2 цэг), А (1 шүд), Ж (шилбэ), А (1 шүд), Р." },
     { "id": "tc9", "cyrillic": "мал", "traditional": "ᠮᠠᠯ", "teeth": 1, "loops": 0, "dots": 0, "hint": "М, А (1 шүд), Л (эвэртэй шилбэ), ямар ч гэдэс ба цэггүй." },
-    { "id": "tc10", "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠣᠯ", "teeth": 3, "loops": 3, "dots": 2, "hint": "М, О (гэдэс), НГ (шүд+гэдэс), Г (2 шүд, 2 цэг), О (гэдэс), Л." },
+    { "id": "tc10", "cyrillic": "монгол", "traditional": "ᠮᠣᠩᠭᠤᠯ", "teeth": 3, "loops": 3, "dots": 2, "hint": "М, О (гэдэс), НГ (шүд+гэдэс), Г (2 шүд, 2 цэг), У (гэдэс), Л." },
     { "id": "tc11", "cyrillic": "сүү", "traditional": "ᠰᠦᠨ", "teeth": 1, "loops": 1, "dots": 0, "hint": "С (завж), Ү (гэдэс+шилбэ), эцсийн нууц Н (сүүл)." },
     { "id": "tc12", "cyrillic": "багш", "traditional": "ᠪᠠᠭᠰᠢ", "teeth": 2, "loops": 1, "dots": 0, "hint": "Б (1 гэдэс), А (1 шүд), Г (цэггүй дэвсгэр), С+И (ши)." }
   ],
@@ -252,7 +252,7 @@
         { "cyrillic": "шувуу", "traditional": "ᠰᠢᠪᠠᠭᠤ", "note": "сибагу" },
         { "cyrillic": "чулуу", "traditional": "ᠴᠢᠯᠠᠭᠤ", "note": "чилагу" },
         { "cyrillic": "цаас", "traditional": "ᠴᠠᠭᠠᠰᠤ", "note": "чагасу" },
-        { "cyrillic": "өглөө", "traditional": "ᠥᠭᠯᠥᠭᠡ", "note": "өглөгэ" },
+        { "cyrillic": "өглөө", "traditional": "ᠥᠭᠯᠦᠭᠡ", "note": "өглүгэ" },
         { "cyrillic": "сургууль", "traditional": "ᠰᠤᠷᠭᠠᠭᠤᠯᠢ", "note": "сургагули" }
       ]
     }

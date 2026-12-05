@@ -24,7 +24,7 @@ import { translateText } from '../engine/morphology.js';
 import { UlziiLoader } from './TraditionalPatternsSVG.jsx';
 import ElasticWaterSurface from './ElasticWaterSurface.jsx';
 
-const SAMPLE_COLUMNS = ['ᠮᠣᠩᠭᠣᠯ ᠤᠯᠤᠰ ᠤᠨ', 'ᠲᠡᠦᠬᠡ ᠪᠠ ᠰᠣᠶᠣᠯ'];
+const SAMPLE_COLUMNS = ['ᠮᠣᠩᠭᠤᠯ ᠤᠯᠤᠰ ᠤᠨ', 'ᠲᠡᠦᠬᠡ ᠪᠠ ᠰᠣᠶᠤᠯ'];
 
 export default function OcrReader({ fontStyle, onSendToTranslator }) {
   const fileInputRef = useRef(null);
