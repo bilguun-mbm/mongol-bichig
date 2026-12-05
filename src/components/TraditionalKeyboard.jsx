@@ -49,7 +49,6 @@ const NUMBER_PUNCT_KEYS = [
   { char: '᠙', label: '9' },
   { char: '᠂', label: 'таслал' },
   { char: '᠃', label: 'цэг' },
-  { char: '᠀', label: 'бирга' },
 ];
 
 export default function TraditionalKeyboard({
@@ -116,14 +115,6 @@ export default function TraditionalKeyboard({
           className="px-2.5 py-1.5 text-[11px] font-semibold bg-[var(--bg-surface)] border border-[var(--line-hairline)] hover:border-[var(--accent-lapis)] text-[var(--ink-primary)] cursor-pointer"
         >
           Нөхцөл зай (⎵)
-        </button>
-        <button
-          type="button"
-          onClick={() => onInsert('\u180E')}
-          title="Орхиц (U+180E)"
-          className="px-2.5 py-1.5 text-[11px] font-semibold bg-[var(--bg-surface)] border border-[var(--line-hairline)] hover:border-[var(--accent-lapis)] text-[var(--ink-primary)] cursor-pointer"
-        >
-          Орхиц (◌)
         </button>
         <button
           type="button"

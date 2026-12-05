@@ -303,7 +303,7 @@ export default function ReadingTrainer({ fontStyle }) {
           <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <div
               className={`lg:col-span-8 p-6 border border-[var(--line-hairline)] min-h-[290px] max-h-[380px] overflow-x-auto overflow-y-hidden scroll-parchment ${
-                fontStyle === 'brush' || fontStyle === 'dashtseden'
+                fontStyle === 'brush'
                   ? 'calligraphy-paper'
                   : 'bg-[var(--bg-canvas)]/60'
               }`}

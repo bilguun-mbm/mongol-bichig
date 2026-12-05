@@ -9,6 +9,7 @@ import {
   tryLoadDefaultOnnxModel,
 } from './onnxEngine.js';
 import { postprocessMongolianText } from './postprocess.js';
+import { scoreOcrColumnCandidate } from './ocrVerifier.js';
 import { translateText } from '../engine/morphology.js';
 
 export {
@@ -53,19 +54,20 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     };
   }
 
-  // 3-р шат: Багана бүрийг 90° цагийн зүүний эсрэг эргүүлэх
+  // 3-р шат: Багана бүрийг 90° цагийн зүүний эсрэг эргүүлж зузаан/нарийн хувилбар бэлдэх
   const normalizedColumns = normalizeColumnOrientations(
     prep.normGray,
     prep.width,
     prep.height,
-    layout.columns
+    layout.columns,
+    layout.verticalBinary
   );
 
-  // 4-р шат: Локал танилт (ONNX CRNN эсвэл бүтцийн хөдөлгүүр)
+  // 4-р шат: Локал танилт (ONNX CRNN олон дамжлагат санал хураалт эсвэл бүтцийн хөдөлгүүр)
   let rawRecog;
   let matchedWords = [];
   if (onnxModel?.session) {
-    rawRecog = await runOnnxColumnsInference(onnxModel, normalizedColumns);
+    rawRecog = await runOnnxColumnsInference(onnxModel, normalizedColumns, scoreOcrColumnCandidate);
     // Мөн үг бүрийн бүтцийг давхар харуулахын тулд бүтцийн мэдээллийг бэлдэнэ
     const fb = runFallbackColumnRecognizer(layout.verticalBinary, prep.width, layout.columns);
     matchedWords = fb.matchedWords;
@@ -74,11 +76,12 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     matchedWords = rawRecog.matchedWords;
   }
 
-  // 5-р шат: Юникод, үргэлжилсэн өгүүлбэр, уншигдах чадвар ба эгшиг зохицлын боловсруулалт
+  // 5-р шат: Юникод, үргэлжилсэн өгүүлбэр, 2-р шатны галиг арилгалт ба баталгаажуулалт
   const post = postprocessMongolianText(rawRecog.traditionalText, {
     continuous: true,
     confidence: rawRecog.confidence,
     wordStrokes: matchedWords,
+    columnDetails: rawRecog.columnDetails || [],
   });
 
   if (post.legibility && !post.legibility.supported) {
@@ -109,6 +112,7 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     traditionalText: post.traditionalText,
     cyrillicText: post.cyrillicText,
     corrections: post.corrections,
+    verificationAudit: post.verificationAudit,
     wordCount: wordsWithCyr.length || layout.columns.reduce((s, c) => s + c.words.length, 0),
     matchedWords: wordsWithCyr,
     imageDimensions: { width: prep.width, height: prep.height },

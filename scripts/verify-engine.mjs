@@ -182,7 +182,7 @@ check('Galig transliteration, digit conversion & Kimo test sentence', () => {
   assert.equal(translateText('ᠪᠠᠶᠢᠭᠠᠯᠢ', 'trad-to-cyr').outputText, 'байгаль');
   assert.equal(translateText(`ᠨᠣᠮ${NNBSP}ᠳᠤ`, 'trad-to-cyr').outputText, 'номд');
 
-  // Gege + Tugstugi өргөтгөсөн толины нарийвчлал ба Дашцэдэн дэлгэцийн хөрвүүлэлт
+  // Gege + Tugstugi өргөтгөсөн толины нарийвчлал ба стандарт Юникод дэлгэцийн хөрвүүлэлт
   assert.equal(translateText('хүн', 'cyr-to-trad').outputText, 'ᠬᠦᠮᠦᠨ');
   assert.equal(translateText('хүний', 'cyr-to-trad').outputText, `ᠬᠦᠮᠦᠨ${NNBSP}ᠦ`);
   assert.equal(translateText('хүнтэй', 'cyr-to-trad').outputText, `ᠬᠦᠮᠦᠨ${NNBSP}ᠲᠡᠢ`);
@@ -193,7 +193,6 @@ check('Galig transliteration, digit conversion & Kimo test sentence', () => {
   assert.equal(translateText('хүч', 'cyr-to-trad').outputText, 'ᠬᠦᠴᠦ');
   assert.equal(translateText('монгол', 'cyr-to-trad').outputText, 'ᠮᠣᠩᠭᠤᠯ');
   assert.equal(translateText('ᢈᠦᠮᠦᠨ ᢈᠥᢈᠡ', 'trad-to-cyr').outputText, 'хүн хөх');
-  assert.equal(formatMongolForDisplay('ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ', 'dashtseden'), 'ᢈᠦᠮᠦᠨ ᢉᠡᠷ ᠮᠣᠩᠭᠤᠯ');
   assert.equal(formatMongolForDisplay('ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ', 'print'), 'ᠬᠦᠮᠦᠨ ᠭᠡᠷ ᠮᠣᠩᠭᠤᠯ');
 
   // Утга эхэлж таних (хуурамч -г заах ялгал салгахгүй) & Бүрэн тооны орчуулга
@@ -326,6 +325,15 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   assert.ok(aiClean.durationMs < 500, `AI clean took too long: ${aiClean.durationMs}ms`);
   assert.ok(aiClean.cyrillicText.includes('Хонгорын элс'));
 
+  // Галиг арилгалт ба бодит зөв үгийг (мандах, газар) хамгаалах шалгалт
+  const mandakhCheck = cleanOcrWithLinguisticAi('ᠮᠠᠨᠳᠠᠬᠤ ᠭᠠᠴᠠᠷ ᠶᠠᠪᠤᠭᠠᠳ ᠪᠤᠳᠠᠷᠠᠭᠰᠠᠨ ᠨᠡᠷᠡᠯᠡᠬᠦ ᠠᠵᠠᠢ');
+  assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('мандах'), `Expected мандах in "${mandakhCheck.cyrillicText}"`);
+  assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('газар'), `Expected газар in "${mandakhCheck.cyrillicText}"`);
+  assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('яваад'), `Expected яваад in "${mandakhCheck.cyrillicText}"`);
+  assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('бутарсан'), `Expected бутарсан in "${mandakhCheck.cyrillicText}"`);
+  assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('нэрлэх'), `Expected нэрлэх in "${mandakhCheck.cyrillicText}"`);
+  assert.ok(mandakhCheck.cyrillicText.toLowerCase().includes('ажээ'), `Expected ажээ in "${mandakhCheck.cyrillicText}"`);
+
   // Шүд (богино) ба Шилбэ (урт) урт хэмжилтийн тест
   const w = 16;
   const h = 30;
@@ -369,13 +377,18 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   assert.ok(decoded.confidence >= 95);
 });
 
-// 6g. Галигтан брэнд ба үндсэн компонентууд
+// 6g. Галигтан брэнд, Дашцэдэн хасалт, гар цэвэрлэлт ба үндсэн компонентууд
 check('Galigtan rebrand, Sidebar & TraditionalKeyboard files', () => {
   const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
+  const css = fs.readFileSync(path.resolve('src/index.css'), 'utf8');
+  const sidebarSrc = fs.readFileSync(path.resolve('src/components/Sidebar.jsx'), 'utf8');
+  const logoSrc = fs.readFileSync(path.resolve('src/components/GaligtanLogo.jsx'), 'utf8');
+  const kbdSrc = fs.readFileSync(path.resolve('src/components/TraditionalKeyboard.jsx'), 'utf8');
   assert.ok(html.includes('Галигтан'));
-  assert.ok(fs.existsSync(path.resolve('src/components/GaligtanLogo.jsx')));
-  assert.ok(fs.existsSync(path.resolve('src/components/Sidebar.jsx')));
-  assert.ok(fs.existsSync(path.resolve('src/components/TraditionalKeyboard.jsx')));
+  assert.ok(!css.includes('mongol-font-dashtseden'));
+  assert.ok(!sidebarSrc.includes('Дашцэдэн'));
+  assert.ok(!logoSrc.includes('ᠭᠠᠯᠢᠭᠲᠠᠨ'));
+  assert.ok(!kbdSrc.includes('бирга') && !kbdSrc.includes('Орхиц'));
 });
 
 // 7. Zero-English UI шалгалт (хэрэглэгчийн хүссэн Perspo. логоноос бусад)

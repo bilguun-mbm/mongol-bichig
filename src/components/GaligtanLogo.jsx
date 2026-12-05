@@ -1,13 +1,9 @@
 import React from 'react';
 
-export default function GaligtanLogo({
-  compact = false,
-  showSubtitle = true,
-  showTraditional = true,
-}) {
+export default function GaligtanLogo({ compact = false, showSubtitle = true }) {
   return (
     <div className="inline-flex flex-col leading-none select-none">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-baseline">
         <span
           className={`font-galigtan-logo font-bold tracking-normal inline-flex items-baseline ${
             compact ? 'text-2xl' : 'text-[28px] sm:text-[31px]'
@@ -49,16 +45,10 @@ export default function GaligtanLogo({
           </span>
           <span className="text-[var(--ink-primary)]">игтан</span>
         </span>
-
-        {!compact && showTraditional && (
-          <span className="mongol-inline text-sm text-[var(--accent-seal)] opacity-90">
-            ᠭᠠᠯᠢᠭᠲᠠᠨ
-          </span>
-        )}
       </div>
 
       {showSubtitle && !compact && (
-        <span className="text-[11px] text-[var(--ink-muted)] mt-0.5 tracking-tight">
+        <span className="text-[11px] text-[var(--ink-muted)] mt-0.5 tracking-tight whitespace-nowrap">
           Үндэсний бичиг · AI орчуулагч
         </span>
       )}

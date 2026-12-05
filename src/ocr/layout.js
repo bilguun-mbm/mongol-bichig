@@ -7,18 +7,24 @@
 
 function stripOuterFrameLines(binary, width, height) {
   const cleaned = new Uint8Array(binary);
+  const topMargin = Math.max(4, Math.round(height * 0.06));
+  const botMargin = height - topMargin;
+  const sideMargin = Math.max(4, Math.round(width * 0.04));
+
   for (let y = 0; y < height; y++) {
     let rowInk = 0;
     const row = y * width;
     for (let x = 0; x < width; x++) rowInk += cleaned[row + x];
-    if (rowInk > width * 0.72) {
+    const isEdgeBand = y < topMargin || y >= botMargin;
+    if (rowInk > width * (isEdgeBand ? 0.45 : 0.72)) {
       for (let x = 0; x < width; x++) cleaned[row + x] = 0;
     }
   }
   for (let x = 0; x < width; x++) {
     let colInk = 0;
     for (let y = 0; y < height; y++) colInk += cleaned[y * width + x];
-    if (colInk > height * 0.72) {
+    const isSideBand = x < sideMargin || x >= width - sideMargin;
+    if (colInk > height * (isSideBand ? 0.6 : 0.72)) {
       for (let y = 0; y < height; y++) cleaned[y * width + x] = 0;
     }
   }
@@ -168,132 +174,204 @@ export function detectHorizontalRegions(binary, width, height) {
 }
 
 /**
- * Босоо багануудыг Y-тэнхлэгийн суналт + X-проекцийн хөндийгөөр зүүнээс баруун хуваах
+ * Босоо багануудыг X-тэнхлэгийн нурууны оргил ба хөндийн проекцоор зүүнээс баруун хуваах:
+ *  - Нэг багана доторх босоогоор салсан үгс ХЭЗЭЭ Ч 2 тусдаа багана болж тасрахгүй (#4/#5 алдаа арилна)
+ *  - Бичмэл үсгийн урт сүүл хөрш багана руу шүргэлцэж нийлсэн ч хөндийн цэгээр цэвэр салгадаг (13/13 багана бүрэн)
  */
 export function segmentVerticalColumns(verticalBinary, width, height) {
-  // 1. Y-тэнхлэгийн дагуу морфологийн суналт (нэг баганын үгсийг босоогоор холбоно, хэвтээ баганыг нийлүүлэхгүй)
-  const dilateHalfY = Math.max(6, Math.min(18, Math.round(height * 0.028)));
-  const dilated = new Uint8Array(width * height);
-
+  const xProj = new Int32Array(width);
   for (let x = 0; x < width; x++) {
-    let activeRun = 0;
+    let c = 0;
     for (let y = 0; y < height; y++) {
-      if (verticalBinary[y * width + x]) activeRun = dilateHalfY * 2 + 1;
-      if (activeRun > 0) {
-        const ty = Math.max(0, y - dilateHalfY);
-        dilated[ty * width + x] = 1;
-        activeRun--;
+      c += verticalBinary[y * width + x];
+    }
+    xProj[x] = c;
+  }
+
+  // Зөөлрүүлсэн X-проекц (нурууны оргилуудыг тод гаргана)
+  const smoothX = new Float32Array(width);
+  for (let x = 0; x < width; x++) {
+    const l = xProj[Math.max(0, x - 1)];
+    const c = xProj[x];
+    const r = xProj[Math.min(width - 1, x + 1)];
+    smoothX[x] = 0.25 * l + 0.5 * c + 0.25 * r;
+  }
+
+  // 1. Анхны тасралтгүй X-бүсүүдийг олох (1-2px хоосон зайг нэгтгэнэ)
+  const rawBands = [];
+  let inBand = false;
+  let bStart = 0;
+  let zeroRun = 0;
+  for (let x = 0; x < width; x++) {
+    if (xProj[x] > 0) {
+      if (!inBand) {
+        inBand = true;
+        bStart = x;
+      }
+      zeroRun = 0;
+    } else if (inBand) {
+      zeroRun++;
+      if (zeroRun >= 2) {
+        const bEnd = x - zeroRun;
+        let ink = 0;
+        for (let k = bStart; k <= bEnd; k++) ink += xProj[k];
+        if (ink >= 16 && bEnd - bStart + 1 >= 3) {
+          rawBands.push({ x0: bStart, x1: bEnd, w: bEnd - bStart + 1, ink });
+        }
+        inBand = false;
       }
     }
   }
+  if (inBand) {
+    const bEnd = width - 1;
+    let ink = 0;
+    for (let k = bStart; k <= bEnd; k++) ink += xProj[k];
+    if (ink >= 16 && bEnd - bStart + 1 >= 3) {
+      rawBands.push({ x0: bStart, x1: bEnd, w: bEnd - bStart + 1, ink });
+    }
+  }
 
-  // 2. Сунгасан дээрээс анхны том баганын хүрээг олох
-  const rawBlobs = findConnectedComponents(dilated, width, height).filter(
-    (c) => c.h >= Math.max(18, height * 0.05) && c.w >= 4
-  );
+  if (rawBands.length === 0) return [];
 
-  // Баганын медиан өргөнийг олно
-  const widths = rawBlobs.map((b) => b.w).sort((a, b) => a - b);
-  const medianW = widths.length > 0 ? widths[Math.floor(widths.length * 0.45)] : 28;
+  // Жишиг баганын өргөн (typicalColW)
+  const saneWidths = rawBands
+    .map((b) => b.w)
+    .filter((w) => w >= 10 && w <= width * 0.22)
+    .sort((a, b) => a - b);
+  const typicalColW =
+    saneWidths.length > 0
+      ? saneWidths[Math.floor(saneWidths.length * 0.45)]
+      : Math.max(18, Math.round(width / 16));
 
-  // Хэт өргөн (уран бичлэгийн сүүл шүргэлцэж нийлсэн) баганыг X-проекцийн доод цэгээр салгана
-  const splitBoxes = [];
-  for (const blob of rawBlobs) {
-    if (blob.w <= Math.max(medianW * 1.85, 42)) {
-      splitBoxes.push(blob);
+  // 2. Хэт өргөн (бичмэл сүүл шүргэлцсэн) бүсийг нурууны оргил + гүн хөндийгөөр салгах
+  const splitBands = [];
+  const minPeakDist = Math.max(12, Math.round(typicalColW * 0.62));
+
+  for (const band of rawBands) {
+    if (band.w <= Math.max(typicalColW * 1.45, 36)) {
+      splitBands.push(band);
       continue;
     }
 
-    const colProj = new Int32Array(blob.w);
-    for (let lx = 0; lx < blob.w; lx++) {
-      let c = 0;
-      const x = blob.x + lx;
-      for (let y = blob.y; y < blob.y + blob.h; y++) {
-        c += verticalBinary[y * width + x];
-      }
-      colProj[lx] = c;
+    let maxBandPeak = 0;
+    for (let x = band.x0; x <= band.x1; x++) {
+      if (smoothX[x] > maxBandPeak) maxBandPeak = smoothX[x];
     }
 
-    // Доод хөндийгүүд (valleys) хайх
-    const splitXs = [0];
-    const minStep = Math.max(12, Math.round(medianW * 0.72));
-    let lastSplit = 0;
+    // Бүс доторх орон нутгийн оргилуудыг (баганын нуруунуудыг) олох
+    const peakMinHeight = Math.max(14, maxBandPeak * 0.14);
+    const candidates = [];
+    for (let x = band.x0 + 2; x <= band.x1 - 2; x++) {
+      if (
+        smoothX[x] >= peakMinHeight &&
+        smoothX[x] >= smoothX[x - 1] &&
+        smoothX[x] >= smoothX[x + 1] &&
+        smoothX[x] >= smoothX[x - 2] &&
+        smoothX[x] >= smoothX[x + 2]
+      ) {
+        candidates.push({ x, h: smoothX[x] });
+      }
+    }
 
-    for (let lx = minStep; lx < blob.w - minStep; lx++) {
-      if (lx - lastSplit < minStep) continue;
-      const v = colProj[lx];
-      const leftAvg = (colProj[lx - 2] + colProj[lx - 1]) * 0.5;
-      const rightAvg = (colProj[lx + 1] + colProj[lx + 2]) * 0.5;
-      if (v <= 2 || (v <= 4 && v < leftAvg * 0.4 && v < rightAvg * 0.4)) {
-        // Хамгийн бага утгатай хөндий рүү шилжинэ
-        let bestLx = lx;
-        for (let k = lx; k < Math.min(blob.w - 4, lx + 6); k++) {
-          if (colProj[k] < colProj[bestLx]) bestLx = k;
+    // Хамгийн өндөр оргилуудаас эхэлж minPeakDist зайтай сонгох (NMS)
+    candidates.sort((a, b) => b.h - a.h);
+    const peaks = [];
+    for (const c of candidates) {
+      if (peaks.every((p) => Math.abs(p.x - c.x) >= minPeakDist)) {
+        peaks.push(c);
+      }
+    }
+    peaks.sort((a, b) => a.x - b.x);
+
+    if (peaks.length <= 1) {
+      splitBands.push(band);
+      continue;
+    }
+
+    const cuts = [band.x0];
+    for (let p = 0; p < peaks.length - 1; p++) {
+      const pL = peaks[p];
+      const pR = peaks[p + 1];
+      let bestX = Math.floor((pL.x + pR.x) / 2);
+      let bestVal = Infinity;
+      const searchStart = pL.x + Math.max(3, Math.floor((pR.x - pL.x) * 0.2));
+      const searchEnd = pR.x - Math.max(3, Math.floor((pR.x - pL.x) * 0.2));
+      for (let x = searchStart; x <= searchEnd; x++) {
+        if (xProj[x] < bestVal) {
+          bestVal = xProj[x];
+          bestX = x;
         }
-        splitXs.push(bestLx);
-        lastSplit = bestLx;
-        lx = bestLx + minStep - 1;
+      }
+      const lowerPeak = Math.min(pL.h, pR.h);
+      // Гүн хөндий (сүүл ганцхан шүргэлцсэн <= 28% оргил) бол багана зааглана
+      if (bestVal <= lowerPeak * 0.28) {
+        cuts.push(bestX);
       }
     }
-    splitXs.push(blob.w);
+    cuts.push(band.x1 + 1);
 
-    for (let i = 0; i < splitXs.length - 1; i++) {
-      const sx0 = blob.x + splitXs[i];
-      const sx1 = blob.x + splitXs[i + 1] - 1;
-      if (sx1 - sx0 + 1 >= 4) {
-        splitBoxes.push({ x: sx0, y: blob.y, w: sx1 - sx0 + 1, h: blob.h });
+    for (let i = 0; i < cuts.length - 1; i++) {
+      let sx0 = cuts[i];
+      let sx1 = cuts[i + 1] - 1;
+      while (sx0 < sx1 && xProj[sx0] === 0) sx0++;
+      while (sx1 > sx0 && xProj[sx1] === 0) sx1--;
+      let ink = 0;
+      for (let k = sx0; k <= sx1; k++) ink += xProj[k];
+      if (ink >= 16 && sx1 - sx0 + 1 >= 3) {
+        splitBands.push({ x0: sx0, x1: sx1, w: sx1 - sx0 + 1, ink });
       }
     }
   }
 
-  // Зүүнээс баруун эрэмбэлнэ
-  splitBoxes.sort((a, b) => a.x - b.x);
+  // 3. Хэт нарийн жижиг хэлтэрхийг (ж.нь салсан цэг/сүүл) ойрын баганад нэгтгэх
+  const inks = splitBands.map((b) => b.ink).sort((a, b) => a - b);
+  const medianInk = inks.length > 0 ? inks[Math.floor(inks.length * 0.5)] : 100;
+  const mergedBands = [];
+  for (const b of splitBands) {
+    const isTinySliver = b.w < Math.max(8, typicalColW * 0.32) && b.ink < medianInk * 0.16;
+    if (isTinySliver && mergedBands.length > 0 && b.x0 - mergedBands[mergedBands.length - 1].x1 <= 5) {
+      const prev = mergedBands[mergedBands.length - 1];
+      prev.x1 = b.x1;
+      prev.w = prev.x1 - prev.x0 + 1;
+      prev.ink += b.ink;
+    } else if (!isTinySliver || b.ink >= 45) {
+      mergedBands.push({ ...b });
+    }
+  }
 
-  // 3. Жинхэнэ бэхний хүрээг (сүүл таслахгүйгээр) сэргээж, багана тус бүрийн үгсийг ялгана
-  const origComps = findConnectedComponents(verticalBinary, width, height);
+  // 4. Багана тус бүрийн босоо Y-хүрээ [minY, maxY] болон үгсийг ялгах
   const columns = [];
-
-  for (let i = 0; i < splitBoxes.length; i++) {
-    const sb = splitBoxes[i];
-    const centerLimitLeft = i > 0 ? (splitBoxes[i - 1].x + splitBoxes[i - 1].w + sb.x) / 2 : 0;
-    const centerLimitRight =
-      i + 1 < splitBoxes.length ? (sb.x + sb.w + splitBoxes[i + 1].x) / 2 : width;
-
-    const assigned = origComps.filter(
-      (c) =>
-        c.cx >= centerLimitLeft &&
-        c.cx <= centerLimitRight &&
-        c.y + c.h >= sb.y - 6 &&
-        c.y <= sb.y + sb.h + 6
-    );
-    if (assigned.length === 0) continue;
-
-    let minX = width;
-    let maxX = 0;
+  for (const b of mergedBands) {
     let minY = height;
-    let maxY = 0;
+    let maxY = -1;
     let inkTotal = 0;
-    for (const c of assigned) {
-      if (c.x < minX) minX = c.x;
-      if (c.x + c.w > maxX) maxX = c.x + c.w;
-      if (c.y < minY) minY = c.y;
-      if (c.y + c.h > maxY) maxY = c.y + c.h;
-      inkTotal += c.area;
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      for (let x = b.x0; x <= b.x1; x++) {
+        if (verticalBinary[row + x]) {
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          inkTotal++;
+        }
+      }
     }
 
-    const cw = maxX - minX + 1;
     const ch = maxY - minY + 1;
-    if (inkTotal < 18 || ch < 12) continue;
+    if (inkTotal < 20 || ch < 14) continue;
 
-    // Багана доторх үгсийг Y-проекцоор дээрээс доош хуваах
-    const words = segmentWordsInColumn(verticalBinary, width, { x: minX, y: minY, w: cw, h: ch });
+    const words = segmentWordsInColumn(verticalBinary, width, {
+      x: b.x0,
+      y: minY,
+      w: b.w,
+      h: ch,
+    });
     if (words.length === 0) continue;
 
     columns.push({
       columnIndex: columns.length + 1,
-      x: minX,
+      x: b.x0,
       y: minY,
-      w: cw,
+      w: b.w,
       h: ch,
       words,
     });

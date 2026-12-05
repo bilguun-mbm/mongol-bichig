@@ -592,6 +592,14 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                       {aiCleanStatus}
                     </div>
                   )}
+                  {ocrResult.verificationAudit && (
+                    <div className="p-2 border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/8 text-[11px] text-[var(--ink-secondary)]">
+                      <strong className="text-[var(--accent-gold)]">2-р шатны баталгаажуулалт:</strong>{' '}
+                      {ocrResult.verificationAudit.recognizedColumns}/{ocrResult.verificationAudit.totalColumns} багана бүрэн ·{' '}
+                      {ocrResult.verificationAudit.fontProfileLabel} ·{' '}
+                      {ocrResult.verificationAudit.deGaligFixCount} галиг/үсгийн засал
+                    </div>
+                  )}
                   {ocrResult.corrections?.length > 0 && (
                     <div className="p-2.5 border border-[var(--accent-jade)]/40 bg-[var(--accent-jade)]/8 text-[11px] text-[var(--ink-secondary)]">
                       <strong className="text-[var(--accent-jade)]">Эгшиг зохицлын засал:</strong>{' '}

@@ -9,8 +9,8 @@ export const OCR_FONT_PROFILES = [
     fontCss: "40px 'Mongolian White', 'Mongolian Baiti', sans-serif",
   },
   {
-    id: 'dashtseden',
-    label: 'Дашцэдэн (Уран бичлэг)',
+    id: 'brush',
+    label: 'Бийр (Mongolian Writing)',
     fontCss: "42px 'Mongolian Writing', 'Mongolian Baiti', cursive",
   },
   {
@@ -182,21 +182,58 @@ export function decodeCtcLogits(logitsData, dims, charset) {
 }
 
 /**
- * ONNX Runtime Web-ээр бүх баганыг (90° эргүүлсэн мөрөөр) унших
+ * ONNX Runtime Web-ээр бүх баганыг (90° эргүүлсэн мөрөөр + зузаан/нарийн олон дамжлагаар) унших
  */
-export async function runOnnxColumnsInference(modelCtx, normalizedColumns) {
+export async function runOnnxColumnsInference(
+  modelCtx,
+  normalizedColumns,
+  scoreCandidateFn = null
+) {
   const ort = await getOrt();
   const lines = [];
+  const columnDetails = [];
   let confTotal = 0;
 
-  for (const col of normalizedColumns) {
-    const tensor = new ort.Tensor('float32', col.tensorData, col.tensorShape);
+  const evalTensor = async (tensorData, tensorShape) => {
+    const tensor = new ort.Tensor('float32', tensorData, tensorShape);
     const feeds = { [modelCtx.inputName]: tensor };
     const results = await modelCtx.session.run(feeds);
     const outTensor = results[modelCtx.outputName];
-    const decoded = decodeCtcLogits(outTensor.data, outTensor.dims, modelCtx.charset);
-    lines.push(decoded.text);
-    confTotal += decoded.confidence;
+    return decodeCtcLogits(outTensor.data, outTensor.dims, modelCtx.charset);
+  };
+
+  for (const col of normalizedColumns) {
+    let best = await evalTensor(col.tensorData, col.tensorShape);
+    let bestScore = scoreCandidateFn
+      ? scoreCandidateFn(best.text, best.confidence)
+      : best.confidence / 100;
+    let passUsed = 'primary';
+
+    // Хэрэв эхний дамжлагын итгэлцэл эсвэл толийн оноо сул бол зузаан/нарийн/хүрээтэй хувилбарыг давхар туршина
+    if (col.altTensors?.length > 0 && (best.confidence < 84 || bestScore < 0.72)) {
+      for (const alt of col.altTensors) {
+        const cand = await evalTensor(alt.tensorData, alt.tensorShape);
+        const candScore = scoreCandidateFn
+          ? scoreCandidateFn(cand.text, cand.confidence)
+          : cand.confidence / 100;
+        if (candScore > bestScore + 0.02) {
+          best = cand;
+          bestScore = candScore;
+          passUsed = alt.label;
+        }
+      }
+    }
+
+    lines.push(best.text);
+    columnDetails.push({
+      columnIndex: col.columnIndex,
+      text: best.text,
+      confidence: best.confidence,
+      score: Number(bestScore.toFixed(2)),
+      passUsed,
+      strokeProfile: col.strokeProfile || 'normal',
+    });
+    confTotal += best.confidence;
   }
 
   return {
@@ -204,6 +241,7 @@ export async function runOnnxColumnsInference(modelCtx, normalizedColumns) {
     traditionalText: lines.filter(Boolean).join('\n'),
     confidence: normalizedColumns.length > 0 ? Math.round(confTotal / normalizedColumns.length) : 0,
     columnTexts: lines,
+    columnDetails,
   };
 }
 

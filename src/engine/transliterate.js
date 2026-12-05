@@ -255,11 +255,17 @@ export function traditionalToCyrillicRuleBased(tradWord) {
     if (ch === '\u1820' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
     if (ch === '\u1821' && next === '\u182D' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
     if (ch === '\u1821' && next === '\u182A' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
-    if (ch === '\u1820' && next === '\u182D' && next2 === '\u1824') { out += 'уу'; i += 2; continue; }
-    if ((ch === '\u1821' || ch === '\u1822') && next === '\u182D' && next2 === '\u1826') { out += 'үү'; i += 2; continue; }
+    if ((ch === '\u1820' || ch === '\u1824') && next === '\u182D' && next2 === '\u1824') { out += 'уу'; i += 2; continue; }
+    if (ch === '\u1824' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
+    if ((ch === '\u1821' || ch === '\u1822' || ch === '\u1826') && next === '\u182D' && next2 === '\u1826') { out += 'үү'; i += 2; continue; }
     if (ch === '\u1823' && next === '\u182D' && (next2 === '\u1823' || next2 === '\u1824')) { out += 'оо'; i += 2; continue; }
     if (ch === '\u1823' && next === '\u182D' && next2 === '\u1820') { out += 'оо'; i += 2; continue; }
     if (ch === '\u1825' && next === '\u182D' && (next2 === '\u1825' || next2 === '\u1826' || next2 === '\u1821')) { out += 'өө'; i += 2; continue; }
+
+    // Сонгодог ᠭᠰᠠᠨ / ᠭᠰᠡᠨ -> орчин цагийн сан / сэн / сон / сөн (галиг үлдээхгүй)
+    if (ch === '\u182D' && next === '\u1830' && (next2 === '\u1820' || next2 === '\u1821' || next2 === '\u1823' || next2 === '\u1825')) {
+      continue;
+    }
 
     // ᠩ (нг): ᠭ/ᠬ-ийн өмнө эсвэл үгийн төгсгөлд богино «н» (жишээ: хонгор, тунгалаг)
     if (ch === '\u1829') {
@@ -285,8 +291,13 @@ export function traditionalToCyrillicRuleBased(tradWord) {
       continue;
     }
 
-    // ᠪ дундын байрлалд эгшгийн хооронд -> в
-    if (ch === '\u182A' && i > 0 && TRAD_VOWELS.has(cleaned[i - 1]) && TRAD_VOWELS.has(next)) {
+    // ᠪ дундын байрлалд эгшгийн хооронд эсвэл р/л/м/н-ийн дараа эгшгийн өмнө -> в (харвахад, арван, яваад)
+    if (
+      ch === '\u182A' &&
+      i > 0 &&
+      (TRAD_VOWELS.has(cleaned[i - 1]) || '\u1837\u182F\u182E\u1828'.includes(cleaned[i - 1])) &&
+      TRAD_VOWELS.has(next)
+    ) {
       out += 'в';
       continue;
     }
@@ -313,6 +324,26 @@ export function traditionalToCyrillicRuleBased(tradWord) {
   if (/\u180E[\u1820\u1821]$/.test(raw) && out.length >= 2 && /[аэ]$/.test(out)) {
     out = out.slice(0, -1);
   }
+
+  // Галиг үлдэгдлийг орчин цагийн кирилл зөв бичиг рүү жигдрүүлэх
+  out = out
+    .replace(/ажаи$/i, 'ажээ')
+    .replace(/эжэи$/i, 'эжээ')
+    .replace(/азай$/i, 'ажээ')
+    .replace(/нугуд/gi, 'нууд')
+    .replace(/нүгүд/gi, 'нүүд')
+    .replace(/явугад$/i, 'яваад')
+    .replace(/яваад[аэ]$/i, 'яваад')
+    .replace(/яридаг$/i, 'ярьдаг')
+    .replace(/нэрэлэхү?$/i, 'нэрлэх')
+    .replace(/эзэлэдэг$/i, 'эзэлдэг')
+    .replace(/үлэдэсэн$/i, 'үлдсэн')
+    .replace(/бударасан$/i, 'бутарсан')
+    .replace(/будрасан$/i, 'бутарсан')
+    .replace(/тария$/i, 'тариа')
+    .replace(/([аэоөуү])ияр$/i, '$1аар')
+    .replace(/иар$/i, 'аар')
+    .replace(/иэр$/i, 'ээр');
 
   return out;
 }

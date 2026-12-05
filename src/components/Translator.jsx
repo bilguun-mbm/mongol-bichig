@@ -634,7 +634,7 @@ export default function Translator({
 
           <div
             className={`p-5 min-h-[260px] max-h-[380px] overflow-x-auto overflow-y-hidden scroll-parchment ${
-              direction === 'cyr-to-trad' && (fontStyle === 'brush' || fontStyle === 'dashtseden')
+              direction === 'cyr-to-trad' && fontStyle === 'brush'
                 ? 'calligraphy-paper'
                 : 'bg-[var(--bg-canvas)]/55'
             }`}

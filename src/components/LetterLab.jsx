@@ -204,7 +204,7 @@ export default function LetterLab({ fontStyle }) {
             </span>
           </div>
 
-            <div className={`border border-[var(--line-hairline)] p-6 flex flex-col sm:flex-row items-center gap-6 ${fontStyle === 'brush' || fontStyle === 'dashtseden' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/55'}`}>
+            <div className={`border border-[var(--line-hairline)] p-6 flex flex-col sm:flex-row items-center gap-6 ${fontStyle === 'brush' ? 'calligraphy-paper' : 'bg-[var(--bg-canvas)]/55'}`}>
               <div className="w-28 h-36 bg-[var(--bg-surface)] border border-[var(--line-hairline)] flex items-center justify-center shrink-0">
                 <div className={`mongol-vertical text-6xl ${fontClass}`}>
                   {formatMongolForDisplay(letter.forms[position], fontStyle)}
