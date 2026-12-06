@@ -8,7 +8,7 @@ import {
   runOnnxColumnsInference,
   tryLoadDefaultOnnxModel,
 } from './onnxEngine.js';
-import { postprocessMongolianText } from './postprocess.js';
+import { cleanOcrWithLinguisticAi, postprocessMongolianText } from './postprocess.js';
 import { scoreOcrColumnCandidate } from './ocrVerifier.js';
 import { translateText } from '../engine/morphology.js';
 
@@ -42,8 +42,8 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     };
   }
 
-  // 2-р шат
-  const layout = analyzePageLayout(prep.binary, prep.width, prep.height);
+  // 2-р шат (хүрээ зураас ба хэвтээ гарчгийг binary болон normGray дээр аль алинд нь цэвэрлэнэ)
+  const layout = analyzePageLayout(prep.binary, prep.width, prep.height, prep.normGray);
   if (layout.columns.length === 0) {
     return {
       ok: false,
@@ -54,9 +54,9 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     };
   }
 
-  // 3-р шат: Багана бүрийг 90° цагийн зүүний эсрэг эргүүлж зузаан/нарийн хувилбар бэлдэх
+  // 3-р шат: Багана бүрийг 90° цагийн зүүний эсрэг эргүүлж зузаан/нарийн/бичмэл хувилбар бэлдэх
   const normalizedColumns = normalizeColumnOrientations(
-    prep.normGray,
+    layout.cleanedNormGray || prep.normGray,
     prep.width,
     prep.height,
     layout.columns,
@@ -76,7 +76,7 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     matchedWords = rawRecog.matchedWords;
   }
 
-  // 5-р шат: Юникод, үргэлжилсэн өгүүлбэр, 2-р шатны галиг арилгалт ба баталгаажуулалт
+  // 5-р шат: Юникод, үргэлжилсэн өгүүлбэр, 2-р шатны галиг арилгалт ба АВТОМАТ AI хэл зүйн цэвэрлэгч
   const post = postprocessMongolianText(rawRecog.traditionalText, {
     continuous: true,
     confidence: rawRecog.confidence,
@@ -94,6 +94,15 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     };
   }
 
+  // Автомат AI цэвэрлэгч (хэрэглэгч товч дарах шаардлагагүй — шууд бодит Монгол үгийн сангаар шүүж засна)
+  const autoClean = cleanOcrWithLinguisticAi(post.traditionalText, matchedWords, {
+    columnDetails: rawRecog.columnDetails || [],
+  });
+
+  const finalTrad = autoClean.ok && autoClean.traditionalText ? autoClean.traditionalText : post.traditionalText;
+  const finalCyr = autoClean.ok && autoClean.cyrillicText ? autoClean.cyrillicText : post.cyrillicText;
+  const finalAudit = autoClean.verificationAudit || post.verificationAudit;
+
   const wordsWithCyr = matchedWords.map((mw) => ({
     ...mw,
     cyrillic: translateText(mw.traditional, 'trad-to-cyr').outputText,
@@ -109,10 +118,18 @@ export async function runMongolianOcrPipeline(source, options = {}) {
     horizontalRegions: layout.horizontalRegions,
     columns: layout.columns,
     normalizedColumns,
-    traditionalText: post.traditionalText,
-    cyrillicText: post.cyrillicText,
+    traditionalText: finalTrad,
+    cyrillicText: finalCyr,
     corrections: post.corrections,
-    verificationAudit: post.verificationAudit,
+    verificationAudit: finalAudit,
+    aiCleanMeta: {
+      automatic: true,
+      fixCount: autoClean.fixCount || 0,
+      durationMs: autoClean.durationMs || 1,
+      validWordRatio: finalAudit?.validWordRatio ?? 100,
+      unknownWords: finalAudit?.unknownWords || [],
+      engineLabel: autoClean.engineLabel,
+    },
     wordCount: wordsWithCyr.length || layout.columns.reduce((s, c) => s + c.words.length, 0),
     matchedWords: wordsWithCyr,
     imageDimensions: { width: prep.width, height: prep.height },

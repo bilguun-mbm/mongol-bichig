@@ -125,6 +125,9 @@ function findConfusableRootMatch(rootTrad) {
         }
       }
       if (found) {
+        // ЗӨВХӨН бодит Монгол кирилл үг рүү орчуулагддаг хувилбарыг л зөвшөөрнө (барахай/гэхинэ-ээс хамгаална)
+        const candCyr = translateText(found.traditional, 'trad-to-cyr').outputText;
+        if (!isValidMongolianCyrillicWord(candCyr)) continue;
         // Үндсэн толь/уламжлалт үг (ж: газар ᠭᠠᠵᠠᠷ)-ийг ховор корпусын үгээс (хацар) түрүүлж сонгоно
         if (found.harmony !== 'толь') return found;
         if (!corpusFallback) corpusFallback = found;
@@ -170,12 +173,18 @@ export function normalizeMongolianUnicode(text) {
   }
 
   // Тунгаамал (U+1888/U+1889), давхардсан FVS, хэрэгцээгүй Бирга/Али-Гали/Тод тэмдэгт цэвэрлэх,
+  // CRNN-ийн түгээмэл -ᠭᠯᠬᠠᠨ/-ᠭᠰᠬᠠᠨ -> -ᠭᠰᠠᠨ нөхцөлийн гажиг болон дан ᠮ хашилтын хог цэвэрлэх,
   // болон MVS/зайтай нөхцөлийг NNBSP (U+202F) болгох
   out = out
     .replace(/\u1888/g, '\u182C')
     .replace(/\u1889/g, '\u182D')
     .replace(/[\u1800\u1801\u1804-\u180A\u1843-\u1877\u1880-\u1887\u188A-\u18AA]/g, ' ')
     .replace(/([\u180B-\u180D\u180F]){2,}/g, '$1')
+    .replace(/(^|[\s\u1802\u1803.,?!:;])\u182E(?=[ \u202F][\u1820-\u1842]{2,})/g, '$1')
+    .replace(/([\u1820-\u1842]{2,})[ \t]+(\u1834\u1824|\u1834\u1826)(?=[ \u1802\u1803\n\r]|$)/g, `$1${NNBSP}$2`)
+    .replace(/([\u1820-\u1842]{2,}\u182C[\u1824\u1826])[ \t]+\u1835\u1822(?=[ \u1802\u1803\n\r]|$)/g, `$1${NNBSP}\u1836\u1822`)
+    .replace(/([\u1820-\u1842]{2,})\u182D(?:\u182F\u182C|\u1830\u182C)\u1820\u1828(?=[ \u1802\u1803\u202F\n\r]|$)/g, '$1\u182D\u1830\u1820\u1828')
+    .replace(/([\u1820-\u1842]{2,})\u182D(?:\u182F\u182C|\u1830\u182C)\u1821\u1828(?=[ \u1802\u1803\u202F\n\r]|$)/g, '$1\u182D\u1830\u1821\u1828')
     .replace(
       /\u180E(?=(?:ᠤᠨ|ᠦᠨ|ᠶᠢᠨ|ᠢᠨ|ᠤ|ᠦ|ᠢ|ᠶᠢ|ᠳᠤ|ᠳᠦ|ᠲᠤ|ᠲᠦ|ᠠᠴᠠ|ᠡᠴᠡ|ᠪᠠᠷ|ᠪᠡᠷ|ᠢᠶᠠᠷ|ᠢᠶᠡᠷ|ᠲᠠᠢ|ᠲᠡᠢ|ᠪᠠᠨ|ᠪᠡᠨ|ᠢᠶᠠᠨ|ᠢᠶᠡᠨ|ᠤᠳ|ᠦᠳ|ᠨᠤᠭᠤᠳ|ᠨᠦᠭᠦᠳ|ᠬᠢ|ᠨᠢ|ᠮᠢᠨᠢ|ᠴᠢᠨᠢ|ᠴᠤ|ᠴᠦ)(?:[\u180E\u202F]|$))/g,
       NNBSP
@@ -555,7 +564,8 @@ function findBestVisualLexiconMatch(rootTrad, strokeSpec = null) {
   if (len < 3) return null;
 
   let best = null;
-  let bestScore = 0.95;
+  let bestScore = 1.05;
+  const tail2 = len >= 3 ? rootTrad.slice(-2) : '';
 
   for (let l = Math.max(2, len - 1); l <= len + 1; l++) {
     const bucket = canonicalByLength.get(l);
@@ -563,17 +573,25 @@ function findBestVisualLexiconMatch(rootTrad, strokeSpec = null) {
     for (let k = 0; k < bucket.length; k++) {
       const cand = bucket[k];
       const candChars = [...cand.traditional];
-      if (candChars[0] !== chars[0] && !(CONFUSABLE_MAP.get(chars[0])?.includes(candChars[0]))) {
-        continue;
-      }
+      // Эхний үсэг таарах/ойролцоо ЭСВЭЛ сүүлийн 2 үсэг ижил (эхний үсэг гээгдсэн ж: ᠷᠢᠯ->ᠡᠷᠢᠯ, ᠤᠶᠠᠷ->ᠬᠣᠶᠠᠷ)
+      const headOk =
+        candChars[0] === chars[0] ||
+        Boolean(CONFUSABLE_MAP.get(chars[0])?.includes(candChars[0]));
+      const tailOk = tail2 && cand.traditional.endsWith(tail2);
+      if (!headOk && !tailOk) continue;
+
       const dist = weightedEditDistance(chars, candChars, CONFUSABLE_MAP, 0.35, 2);
-      if (dist > 0.95) continue;
+      if (dist > 1.05) continue;
       let penalty = dist;
+      if (cand.harmony !== 'толь') penalty -= 0.15;
       if (strokeSpec && cand.spec) {
-        penalty += Math.abs(strokeSpec.shilbeCount - cand.spec.shilbe) * 0.12;
-        penalty += Math.abs(strokeSpec.loopCount - cand.spec.loops) * 0.15;
+        penalty += Math.abs(strokeSpec.shilbeCount - cand.spec.shilbe) * 0.1;
+        penalty += Math.abs(strokeSpec.loopCount - cand.spec.loops) * 0.12;
       }
       if (penalty < bestScore) {
+        // ЗӨВХӨН бодит Монгол кирилл үг рүү орчуулагддаг хувилбарыг л зөвшөөрнө
+        const candCyr = translateText(cand.traditional, 'trad-to-cyr').outputText;
+        if (!isValidMongolianCyrillicWord(candCyr)) continue;
         bestScore = penalty;
         best = cand;
       }
@@ -587,7 +605,7 @@ function findBestVisualLexiconMatch(rootTrad, strokeSpec = null) {
  *  - Тийн ялгалын (зун ->  ᠤᠨ) ба цэг/шүд/шилбэний андуурлыг 34,000+ үгийн сангаар засна
  *  - Кирилл орчуулгын үсгийн алдааг цэвэрлэж, тасралтгүй зөв Монгол кирилл өгүүлбэр болгоно
  */
-export function cleanOcrWithLinguisticAi(rawTraditional, wordStrokes = []) {
+export function cleanOcrWithLinguisticAi(rawTraditional, wordStrokes = [], options = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const base = postprocessMongolianText(rawTraditional, {
     continuous: true,
@@ -667,6 +685,7 @@ export function cleanOcrWithLinguisticAi(rawTraditional, wordStrokes = []) {
   const verified = verifyAndDeGaligOcr({
     traditionalText: finalTrad,
     cyrillicText: sanitizeCyrillicOcrOutput(cyr, true),
+    columnDetails: options.columnDetails || [],
   });
   const finalCyr = sanitizeCyrillicOcrOutput(verified.verifiedCyrillic, true);
   const allFixes = [...fixes, ...(verified.audit?.fixes || [])];
@@ -678,6 +697,7 @@ export function cleanOcrWithLinguisticAi(rawTraditional, wordStrokes = []) {
     cyrillicText: finalCyr,
     fixes: allFixes,
     fixCount: allFixes.length,
+    verificationAudit: verified.audit,
     engineLabel: 'Галигтан AI хэл зүйн цэвэрлэгч',
     durationMs: Math.max(1, Math.round(t1 - t0)),
   };

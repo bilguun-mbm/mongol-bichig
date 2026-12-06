@@ -15,11 +15,13 @@ const FRONT_VOWELS_RE = /[эөүе]/;
 
 // Хүчинтэй кирилл үгсийн сан (урт индексээр багцалсан хурдан хайлт)
 const cyrillicValidSet = new Set();
+const cyrPrioritySet = new Set();
 const cyrByLength = new Map();
 
-function addValidCyr(word) {
+function addValidCyr(word, isPriority = false) {
   const w = String(word || '').trim().toLowerCase();
   if (!w || w.length < 2 || !/^[а-яөүё\-]+$/i.test(w)) return;
+  if (isPriority) cyrPrioritySet.add(w);
   if (cyrillicValidSet.has(w)) return;
   cyrillicValidSet.add(w);
   let bucket = cyrByLength.get(w.length);
@@ -30,9 +32,9 @@ function addValidCyr(word) {
   bucket.push(w);
 }
 
-for (const item of irregulars) addValidCyr(item.cyrillic);
-for (const item of dictionary.words) addValidCyr(item.cyrillic);
-for (const cyr of Object.values(reverseLexicon)) addValidCyr(cyr);
+for (const item of irregulars) addValidCyr(item.cyrillic, true);
+for (const item of dictionary.words) addValidCyr(item.cyrillic, true);
+for (const cyr of Object.values(reverseLexicon)) addValidCyr(cyr, false);
 
 // Уламжлалт бичгийн хүчинтэй үгсийн сан
 const tradValidSet = new Set(ocrLexicon);
@@ -82,7 +84,8 @@ function findCyrillicSuggestions(wordLower, limit = 3) {
       const dist = editDistanceAtMost2(wordLower, cand);
       if (dist <= 2) {
         const sameHeadBonus = cand[0] === wordLower[0] ? 0 : 0.4;
-        scored.push({ cand, score: dist + sameHeadBonus });
+        const priorityBonus = cyrPrioritySet.has(cand) ? -0.25 : 0;
+        scored.push({ cand, score: dist + sameHeadBonus + priorityBonus });
       }
     }
   }

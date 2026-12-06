@@ -28,6 +28,8 @@ export function normalizeTraditionalVisual(tradWord) {
   if (!tradWord) return '';
   return tradWord
     .replace(/[\u180B-\u180F]/g, '')
+    .replace(/\u1822\u1822/g, '\u1836\u1822') // ᠢᠢ -> ᠶᠢ (жишээ: ᠠᠢᠢᠮᠠᠭ == ᠠᠶᠢᠮᠠᠭ)
+    .replace(/\u1888|\u188A/g, '\u182C') // ᢈ (Галиг х) -> ᠬ
     .replace(/\u1889/g, '\u182D') // ᢉ (Галиг г) -> ᠭ
     .replace(/\u1824/g, '\u1823') // ᠤ -> ᠣ
     .replace(/\u1826/g, '\u1825'); // ᠦ -> ᠥ
@@ -216,22 +218,43 @@ export function traditionalToCyrillicRuleBased(tradWord) {
   const firstVowelMatch = [...cleaned].find((c) => TRAD_VOWELS.has(c));
   const initialLabialO = firstVowelMatch === '\u1823';
   const initialLabialOe = firstVowelMatch === '\u1825';
+  let labialActiveO = initialLabialO;
+  let labialActiveOe = initialLabialOe;
   let out = '';
 
   for (let i = 0; i < cleaned.length; i++) {
     const ch = cleaned[i];
     const next = cleaned[i + 1] || '';
     const next2 = cleaned[i + 2] || '';
+    const next3 = cleaned[i + 3] || '';
+    const next4 = cleaned[i + 4] || '';
+
+    // Сонгодог ᠢᠢ -> ᠶᠢ хос эгшиг (жишээ: ᠠᠢᠢᠮᠠᠭ -> аймаг)
+    if (next === '\u1822' && next2 === '\u1822' && TRAD_VOWELS.has(ch) && ch !== '\u1822') {
+      const diphMap = {
+        '\u1820': 'ай',
+        '\u1823': 'ой',
+        '\u1824': labialActiveO ? 'ой' : 'уй',
+        '\u1821': 'эй',
+        '\u1825': 'өй',
+        '\u1826': labialActiveOe ? 'өй' : 'үй',
+      };
+      if (diphMap[ch]) {
+        out += diphMap[ch];
+        i += 2;
+        continue;
+      }
+    }
 
     // Хос эгшиг: V + ᠶ + ᠢ -> ай, ой, уй, эй, өй, үй
     if (next === '\u1836' && next2 === '\u1822') {
       const diphMap = {
         '\u1820': 'ай',
         '\u1823': 'ой',
-        '\u1824': initialLabialO ? 'ой' : 'уй',
+        '\u1824': labialActiveO ? 'ой' : 'уй',
         '\u1821': 'эй',
         '\u1825': 'өй',
-        '\u1826': initialLabialOe ? 'өй' : 'үй',
+        '\u1826': labialActiveOe ? 'өй' : 'үй',
         '\u1822': 'ий',
       };
       if (diphMap[ch]) {
@@ -251,16 +274,34 @@ export function traditionalToCyrillicRuleBased(tradWord) {
       if (next === '\u1822' && i > 0) { out += 'й'; continue; }
     }
 
-    // V-г-V ба V-б-V урт эгшиг сэргээлт
-    if (ch === '\u1820' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
-    if (ch === '\u1821' && next === '\u182D' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
-    if (ch === '\u1821' && next === '\u182A' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
-    if ((ch === '\u1820' || ch === '\u1824') && next === '\u182D' && next2 === '\u1824') { out += 'уу'; i += 2; continue; }
-    if (ch === '\u1824' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
-    if ((ch === '\u1821' || ch === '\u1822' || ch === '\u1826') && next === '\u182D' && next2 === '\u1826') { out += 'үү'; i += 2; continue; }
-    if (ch === '\u1823' && next === '\u182D' && (next2 === '\u1823' || next2 === '\u1824')) { out += 'оо'; i += 2; continue; }
-    if (ch === '\u1823' && next === '\u182D' && next2 === '\u1820') { out += 'оо'; i += 2; continue; }
-    if (ch === '\u1825' && next === '\u182D' && (next2 === '\u1825' || next2 === '\u1826' || next2 === '\u1821')) { out += 'өө'; i += 2; continue; }
+    // V-г-V-г-V үед (жишээ: ᠨᠣᠭᠣᠭᠠᠷᠠᠨ -> ногоорон) эхний «г»-г хадгалж хоёр дахь «г»-г урт эгшиг болгоно
+    const hasFollowingVGV =
+      next === '\u182D' &&
+      TRAD_VOWELS.has(next2) &&
+      next3 === '\u182D' &&
+      TRAD_VOWELS.has(next4);
+
+    // V-г-V урт эгшиг сэргээлт (эхний «г» нь үндсэн гийгүүлэгч биш үед)
+    if (!hasFollowingVGV) {
+      if (ch === '\u1820' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
+      if (ch === '\u1821' && next === '\u182D' && next2 === '\u1821') { out += 'ээ'; i += 2; continue; }
+      if ((ch === '\u1820' || ch === '\u1824') && next === '\u182D' && next2 === '\u1824') {
+        out += 'уу';
+        labialActiveO = false;
+        i += 2;
+        continue;
+      }
+      if (ch === '\u1824' && next === '\u182D' && next2 === '\u1820') { out += 'аа'; i += 2; continue; }
+      if ((ch === '\u1821' || ch === '\u1822' || ch === '\u1826') && next === '\u182D' && next2 === '\u1826') {
+        out += 'үү';
+        labialActiveOe = false;
+        i += 2;
+        continue;
+      }
+      if (ch === '\u1823' && next === '\u182D' && (next2 === '\u1823' || next2 === '\u1824')) { out += 'оо'; i += 2; continue; }
+      if (ch === '\u1823' && next === '\u182D' && next2 === '\u1820') { out += 'оо'; i += 2; continue; }
+      if (ch === '\u1825' && next === '\u182D' && (next2 === '\u1825' || next2 === '\u1826' || next2 === '\u1821')) { out += 'өө'; i += 2; continue; }
+    }
 
     // Сонгодог ᠭᠰᠠᠨ / ᠭᠰᠡᠨ -> орчин цагийн сан / сэн / сон / сөн (галиг үлдээхгүй)
     if (ch === '\u182D' && next === '\u1830' && (next2 === '\u1820' || next2 === '\u1821' || next2 === '\u1823' || next2 === '\u1825')) {
@@ -291,24 +332,45 @@ export function traditionalToCyrillicRuleBased(tradWord) {
       continue;
     }
 
-    // ᠪ дундын байрлалд эгшгийн хооронд эсвэл р/л/м/н-ийн дараа эгшгийн өмнө -> в (харвахад, арван, яваад)
+    // ᠪ дундын байрлалд:
+    //  - эгшиг эсвэл р-ийн дараа эгшгийн өмнө -> в (харвахад, арван, яваад, сэврэй)
+    //  - эгшгийн дараа гийгүүлэгчийн өмнө -> в (хөвсгөл, дэвтэр, өвс, авсан, явсан, зөвшөөрөх)
+    //  - харин л, м, н-ийн дараа үргэлж «б» хэвээр үлдэнэ (холбоо, далбаа, хэлбэр, баянбүрд, алба)
     if (
       ch === '\u182A' &&
       i > 0 &&
-      (TRAD_VOWELS.has(cleaned[i - 1]) || '\u1837\u182F\u182E\u1828'.includes(cleaned[i - 1])) &&
-      TRAD_VOWELS.has(next)
+      ((TRAD_VOWELS.has(cleaned[i - 1]) && (TRAD_VOWELS.has(next) || '\u1830\u1831\u1832\u1833\u1834\u1835\u182F\u1837\u1828\u182C\u182D'.includes(next))) ||
+        (cleaned[i - 1] === '\u1837' && TRAD_VOWELS.has(next)))
     ) {
       out += 'в';
       continue;
     }
 
-    // Уруулын эгшгийн зохицол сэргээх (хоёрдугаар үеэс хойших у/ү -> о/ө)
-    if (ch === '\u1824' && initialLabialO && out.length > 0) {
+    // Уруулын эгшгийн зохицол сэргээх (хоёрдугаар үеэс хойших а/у -> о, э/ү -> ө)
+    if (ch === '\u1820' && labialActiveO && out.length > 0) {
       out += 'о';
       continue;
     }
-    if (ch === '\u1826' && initialLabialOe && out.length > 0) {
+    if (ch === '\u1821' && labialActiveOe && out.length > 0) {
       out += 'ө';
+      continue;
+    }
+    if (ch === '\u1824') {
+      if (labialActiveO && out.length > 0) {
+        out += 'о';
+      } else {
+        labialActiveO = false;
+        out += 'у';
+      }
+      continue;
+    }
+    if (ch === '\u1826') {
+      if (labialActiveOe && out.length > 0) {
+        out += 'ө';
+      } else {
+        labialActiveOe = false;
+        out += 'ү';
+      }
       continue;
     }
 
@@ -320,13 +382,18 @@ export function traditionalToCyrillicRuleBased(tradWord) {
     }
   }
 
-  // Орхиц (MVS \u180E)-оор төгссөн бол эцсийн балархай эгшиг «а/э»-г хасна (жишээ: ᠨᠡᠷ᠎ᠡ -> нэр, ᠰᠠᠷ᠎ᠠ -> сар)
-  if (/\u180E[\u1820\u1821]$/.test(raw) && out.length >= 2 && /[аэ]$/.test(out)) {
+  // Орхиц (MVS \u180E)-оор төгссөн бол эцсийн балархай эгшиг «а/э»-г хасна (нэр, сар, дээр),
+  // ГЭХДЭЭ ᠭ᠎ᠠ / ᠭ᠎ᠡ нь урт эгшиг (залгаа, далбаа, хураа) тул хасахгүй!
+  if (/\u180E[\u1820\u1821]$/.test(raw) && !/\u182D\u180E[\u1820\u1821]$/.test(raw) && out.length >= 2 && /[аэоө]$/.test(out)) {
     out = out.slice(0, -1);
   }
 
   // Галиг үлдэгдлийг орчин цагийн кирилл зөв бичиг рүү жигдрүүлэх
   out = out
+    .replace(/^ниругу/i, 'нуруу')
+    .replace(/^нигэд/i, 'нэгд')
+    .replace(/([аэоөуү])и(н|г|д|с|т|р|л|м|в|х)?$/i, '$1й$2')
+    .replace(/(тэндэ|эндэ|дээрэ|дооро|гадна|дотор)хи$/i, (_, stem) => stem.replace(/[аэоө]$/, '') + 'х')
     .replace(/ажаи$/i, 'ажээ')
     .replace(/эжэи$/i, 'эжээ')
     .replace(/азай$/i, 'ажээ')
@@ -338,6 +405,7 @@ export function traditionalToCyrillicRuleBased(tradWord) {
     .replace(/нэрэлэхү?$/i, 'нэрлэх')
     .replace(/эзэлэдэг$/i, 'эзэлдэг')
     .replace(/үлэдэсэн$/i, 'үлдсэн')
+    .replace(/бадарасан$/i, 'бадарсан')
     .replace(/бударасан$/i, 'бутарсан')
     .replace(/будрасан$/i, 'бутарсан')
     .replace(/тария$/i, 'тариа')

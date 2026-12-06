@@ -180,7 +180,7 @@
     { "cyrillic": "дараа", "traditional": "ᠳᠠᠷᠠᠭ᠎ᠠ", "obliqueTraditional": "ᠳᠠᠷᠠᠭ᠎ᠠ", "hasFleetingN": false, "pos": "Дагавар үг", "harmony": "эр", "meaning": "Хойно, дараагийн үе." },
     { "cyrillic": "өмнө", "traditional": "ᠡᠮᠦᠨ᠎ᠡ", "obliqueTraditional": "ᠡᠮᠦᠨ᠎ᠡ", "hasFleetingN": false, "pos": "Орон цагийн нэр", "harmony": "эм", "meaning": "Урд тал, түрүүнд." },
     { "cyrillic": "хамт", "traditional": "ᠬᠠᠮᠲᠤ", "obliqueTraditional": "ᠬᠠᠮᠲᠤ", "hasFleetingN": false, "pos": "Дайвар үг", "harmony": "эр", "meaning": "Цуг, нэг дор." },
-    { "cyrillic": "одоо", "traditional": "ᠣᠳᠤ", "obliqueTraditional": "ᠣᠳᠤ", "hasFleetingN": false, "pos": "Дайвар үг", "harmony": "эр", "meaning": "Энэ цаг үед, яг одоо." },
+    { "cyrillic": "одоо", "traditional": "ᠣᠳᠣ", "obliqueTraditional": "ᠣᠳᠣ", "hasFleetingN": false, "pos": "Дайвар үг", "harmony": "эр", "meaning": "Энэ цаг үед, яг одоо." },
     { "cyrillic": "энд", "traditional": "ᠡᠨᠳᠡ", "obliqueTraditional": "ᠡᠨᠳᠡ", "hasFleetingN": false, "pos": "Дайвар үг", "harmony": "эм", "meaning": "Энэ газарт, ойр." },
     { "cyrillic": "тэнд", "traditional": "ᠲᠡᠨᠳᠡ", "obliqueTraditional": "ᠲᠡᠨᠳᠡ", "hasFleetingN": false, "pos": "Дайвар үг", "harmony": "эм", "meaning": "Тэр газарт, алсад." },
     { "cyrillic": "хэн", "traditional": "ᠬᠡᠨ", "obliqueTraditional": "ᠬᠡᠨ", "hasFleetingN": false, "pos": "Төлөөний үг", "harmony": "эм", "meaning": "Хүнийг асуух төлөөний үг." },

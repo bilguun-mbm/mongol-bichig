@@ -108,6 +108,12 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
       setOcrResult(res);
       if (res.ok) {
         setEditableTrad(res.traditionalText || '');
+        setAiRefinedCyr(res.cyrillicText || '');
+        if (res.aiCleanMeta) {
+          setAiCleanStatus(
+            `AI автоматаар цэвэрлэлээ · ${res.aiCleanMeta.fixCount} залруулга · ${res.aiCleanMeta.durationMs} мс · ${res.aiCleanMeta.validWordRatio}% бодит Монгол үг`
+          );
+        }
       }
     } catch {
       setOcrResult({
@@ -255,12 +261,17 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
     setAiCleanStatus('Шүд/шилбэ ба толиор AI цэвэрлэж байна...');
     try {
       // 1. Хурдан дотоод AI хэл зүйн цэвэрлэгч (< 80 мс, гацахгүй)
-      const cleaned = cleanOcrWithLinguisticAi(editableTrad, ocrResult?.matchedWords || []);
+      const cleaned = cleanOcrWithLinguisticAi(editableTrad, ocrResult?.matchedWords || [], {
+        columnDetails: ocrResult?.verificationAudit
+          ? Array.from({ length: ocrResult.verificationAudit.totalColumns || 0 }, () => ({ text: 'x' }))
+          : [],
+      });
       if (cleaned.ok) {
         if (cleaned.traditionalText) setEditableTrad(cleaned.traditionalText);
         if (cleaned.cyrillicText) setAiRefinedCyr(cleaned.cyrillicText);
+        const ratio = cleaned.verificationAudit?.validWordRatio ?? 100;
         setAiCleanStatus(
-          `AI цэвэрлэлт дууслаа · ${cleaned.fixCount} залруулга · ${cleaned.durationMs} мс`
+          `AI цэвэрлэлт дууслаа · ${cleaned.fixCount} залруулга · ${cleaned.durationMs} мс · ${ratio}% бодит Монгол үг`
         );
       }
 
@@ -627,7 +638,7 @@ export default function OcrReader({ fontStyle, onSendToTranslator }) {
                       className="inline-flex items-center gap-1 px-2.5 py-1 border border-[var(--accent-jade)]/50 bg-[var(--bg-canvas)] text-[11px] font-semibold text-[var(--accent-jade)] hover:bg-[var(--accent-jade)]/10 disabled:opacity-50 cursor-pointer"
                     >
                       <Sparkles className="w-3 h-3" />
-                      {aiRefining ? 'AI цэвэрлэж байна...' : 'AI цэвэрлэх'}
+                      {aiRefining ? 'AI цэвэрлэж байна...' : 'Дахин AI цэвэрлэх'}
                     </button>
                   </div>
                   <div className="p-4 border border-[var(--line-hairline)] bg-[var(--bg-canvas)] flex-1 text-base font-medium text-[var(--ink-primary)] whitespace-pre-wrap leading-relaxed min-h-[170px]">

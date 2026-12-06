@@ -1,6 +1,13 @@
 import irregulars from '../data/irregulars.json' with { type: 'json' };
 import dictionary from '../data/dictionary.json' with { type: 'json' };
 import { MVS, NNBSP } from '../engine/morphology.js';
+import {
+  createOcrVocabContext,
+  decodeCtcBeamSearch,
+  getSharedVocabContext,
+  setSharedVocabContext,
+} from './ctcBeamDecoder.js';
+import { renderTensorFromRotatedGray } from './normalize.js';
 
 export const OCR_FONT_PROFILES = [
   {
@@ -123,14 +130,23 @@ export async function tryLoadDefaultOnnxModel(
       const session = await ort.InferenceSession.create(buf, {
         executionProviders: ['wasm'],
       });
-      const csRes = await fetch('./models/charset.json');
-      const charset = csRes.ok ? await csRes.json() : null;
+      const [csRes, vocabRes] = await Promise.all([
+        fetch('./models/charset.json').catch(() => null),
+        fetch('./models/ocr_vocab.json').catch(() => null),
+      ]);
+      const charset = csRes && csRes.ok ? await csRes.json() : null;
+      let vocabCtx = getSharedVocabContext();
+      if (!vocabCtx && vocabRes && vocabRes.ok) {
+        vocabCtx = createOcrVocabContext(await vocabRes.json());
+        setSharedVocabContext(vocabCtx);
+      }
       const loaded = {
         session,
         modelName: 'mongol_crnn.onnx',
         inputName: session.inputNames[0],
         outputName: session.outputNames[0],
         charset,
+        vocabCtx,
       };
       cachedDefaultOnnxModel = loaded;
       return loaded;
@@ -206,7 +222,7 @@ export function decodeCtcLogits(logitsData, dims, charset) {
 }
 
 /**
- * ONNX Runtime Web-ээр бүх баганыг (90° эргүүлсэн мөрөөр + зузаан/нарийн олон дамжлагаар) унших
+ * ONNX Runtime Web-ээр бүх баганыг (90° эргүүлсэн мөрөөр + CTC Beam Search + олон дамжлагат санал хураалтаар) унших
  */
 export async function runOnnxColumnsInference(
   modelCtx,
@@ -217,13 +233,14 @@ export async function runOnnxColumnsInference(
   const lines = [];
   const columnDetails = [];
   let confTotal = 0;
+  const vocabCtx = modelCtx.vocabCtx || getSharedVocabContext();
 
   const evalTensor = async (tensorData, tensorShape) => {
     const tensor = new ort.Tensor('float32', tensorData, tensorShape);
     const feeds = { [modelCtx.inputName]: tensor };
     const results = await modelCtx.session.run(feeds);
     const outTensor = results[modelCtx.outputName];
-    return decodeCtcLogits(outTensor.data, outTensor.dims, modelCtx.charset);
+    return decodeCtcBeamSearch(outTensor.data, outTensor.dims, modelCtx.charset, vocabCtx);
   };
 
   for (const col of normalizedColumns) {
@@ -233,17 +250,82 @@ export async function runOnnxColumnsInference(
       : best.confidence / 100;
     let passUsed = 'primary';
 
-    // Хэрэв эхний дамжлагын итгэлцэл эсвэл толийн оноо сул бол зузаан/нарийн/хүрээтэй хувилбарыг давхар туршина
-    if (col.altTensors?.length > 0 && (best.confidence < 84 || bestScore < 0.72)) {
+    // Хэрэв эхний дамжлагын итгэлцэл эсвэл толийн оноо төгс биш бол core_trim / padded / thin / darken хувилбарыг туршина
+    if (col.altTensors?.length > 0 && (best.confidence < 93 || bestScore < 0.85)) {
       for (const alt of col.altTensors) {
         const cand = await evalTensor(alt.tensorData, alt.tensorShape);
         const candScore = scoreCandidateFn
           ? scoreCandidateFn(cand.text, cand.confidence)
           : cand.confidence / 100;
-        if (candScore > bestScore + 0.02) {
+        if (candScore > bestScore + 0.015) {
           best = cand;
           bestScore = candScore;
           passUsed = alt.label;
+        }
+      }
+    }
+
+    // Нийлсэн давхар багана илрүүлэлт (хэт өргөн бөгөөд танилт муу бол дундуур нь 2 хувааж дахин уншина)
+    if (
+      col.rotGray &&
+      col.medianColW &&
+      col.box?.w > col.medianColW * 1.55 &&
+      bestScore < 0.62 &&
+      col.rotH >= 36
+    ) {
+      const rW = col.rotW;
+      const rH = col.rotH;
+      const yStart = Math.floor(rH * 0.28);
+      const yEnd = Math.ceil(rH * 0.72);
+      let splitY = Math.floor(rH / 2);
+      let minInk = Infinity;
+      for (let y = yStart; y <= yEnd; y++) {
+        let rowInk = 0;
+        const row = y * rW;
+        for (let x = 0; x < rW; x++) {
+          if (col.rotGray[row + x] < 200) rowInk++;
+        }
+        if (rowInk < minInk) {
+          minInk = rowInk;
+          splitY = y;
+        }
+      }
+      // rotGray дээр доод хагас = анхны зүүн багана, дээд хагас = анхны баруун багана (90° CCW эргүүлэлт)
+      const leftH = rH - splitY;
+      const rightH = splitY;
+      if (leftH >= 14 && rightH >= 14) {
+        const leftGray = col.rotGray.subarray(splitY * rW, rH * rW);
+        const rightGray = col.rotGray.subarray(0, splitY * rW);
+        const tL = renderTensorFromRotatedGray(leftGray, rW, leftH, { padY: 0 });
+        const tR = renderTensorFromRotatedGray(rightGray, rW, rightH, { padY: 0 });
+        const [decL, decR] = await Promise.all([
+          evalTensor(tL.tensorData, tL.tensorShape),
+          evalTensor(tR.tensorData, tR.tensorShape),
+        ]);
+        const sL = scoreCandidateFn ? scoreCandidateFn(decL.text, decL.confidence) : decL.confidence / 100;
+        const sR = scoreCandidateFn ? scoreCandidateFn(decR.text, decR.confidence) : decR.confidence / 100;
+        if ((sL + sR) / 2 > bestScore + 0.08) {
+          lines.push(decL.text, decR.text);
+          columnDetails.push(
+            {
+              columnIndex: col.columnIndex,
+              text: decL.text,
+              confidence: decL.confidence,
+              score: Number(sL.toFixed(2)),
+              passUsed: 'subsplit_L',
+              strokeProfile: col.strokeProfile || 'normal',
+            },
+            {
+              columnIndex: col.columnIndex,
+              text: decR.text,
+              confidence: decR.confidence,
+              score: Number(sR.toFixed(2)),
+              passUsed: 'subsplit_R',
+              strokeProfile: col.strokeProfile || 'normal',
+            }
+          );
+          confTotal += (decL.confidence + decR.confidence) / 2;
+          continue;
         }
       }
     }

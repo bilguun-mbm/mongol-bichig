@@ -216,6 +216,11 @@ function peelCyrillicSuffixes(wordLower) {
             break;
           }
         } else {
+          // -гаа/-гээ/-гоо/-гөө нь ЗӨВХӨН урт эгшиг эсвэл хос эгшгийн дараа орно (жишээ: дээлтэйгээ, уулаа);
+          // гийгүүлэгчийн дараа (мэдлэгээ, бичгээ, нутгаа) -гаа/-гээ биш харин -аа/-ээ залгасан байна!
+          if (/^г(?:аа|ээ|оо|өө)$/.test(cyr) && !LONG_VOWEL_OR_DIPHTHONG_RE.test(candidate)) {
+            continue;
+          }
           if (candidate.length < 3 && !findStemMatch(candidate)) {
             continue;
           }
@@ -238,6 +243,36 @@ function peelCyrillicSuffixes(wordLower) {
   // 'гийг' гэх мэт онцлог буюу хамгийн уртаар эхэлж шалгана
   for (const rule of grammarRules.inflectionalSuffixes.cases) {
     let matched = false;
+    // Сургуулиас / сургуулиасаа / мориар (ь -> и + ганц а: -иас / -иар)
+    if (rule.id === 'case_ablative' && stem.endsWith('иас') && stem.length > 5) {
+      const softCand = stem.slice(0, -3) + 'ь';
+      if (findStemMatch(softCand)) {
+        suffixes.unshift({
+          type: 'inflectional',
+          category: 'case',
+          cyrillic: 'аас',
+          rule,
+          triggersFleetingN: false,
+        });
+        stem = softCand;
+        matched = true;
+      }
+    } else if (rule.id === 'case_instrumental' && stem.endsWith('иар') && stem.length > 5) {
+      const softCand = stem.slice(0, -3) + 'ь';
+      if (findStemMatch(softCand)) {
+        suffixes.unshift({
+          type: 'inflectional',
+          category: 'case',
+          cyrillic: 'аар',
+          rule,
+          triggersFleetingN: false,
+        });
+        stem = softCand;
+        matched = true;
+      }
+    }
+    if (matched) break;
+
     const sortedCyr = [...rule.cyrillic].sort((a, b) => b.length - a.length);
     for (const cyr of sortedCyr) {
       if (stem.endsWith(cyr) && stem.length > cyr.length + 1) {
@@ -247,6 +282,22 @@ function peelCyrillicSuffixes(wordLower) {
         const startsWithN = cyr.startsWith('н') && cyr !== 'нд';
         if (startsWithN && !findStemMatch(candidate) && findStemMatch(stem.slice(0, -cyr.length + 1))) {
           continue;
+        }
+        // 'орны' -> орон + ы (ор + ны биш): хэрэв candidate+'он'/'эн' нь толинд байвал -ны биш -ы салгана
+        if (startsWithN && (cyr === 'ны' || cyr === 'ний') && candidate.length <= 3) {
+          const restoredN = candidate + (cyr === 'ны' ? 'он' : 'эн');
+          if (findStemMatch(restoredN)) {
+            suffixes.unshift({
+              type: 'inflectional',
+              category: 'case',
+              cyrillic: cyr.slice(1),
+              rule,
+              triggersFleetingN: false,
+            });
+            stem = restoredN;
+            matched = true;
+            break;
+          }
         }
         if (rule.id === 'case_dative' && cyr === 'нд') {
           const matchCand = findStemMatch(candidate);
@@ -603,7 +654,15 @@ export function analyzeCyrillicWord(rawToken, options = {}) {
     };
   }
 
-  const { stem, suffixes, stemMatch } = peelCyrillicSuffixes(lower);
+  let { stem, suffixes, stemMatch } = peelCyrillicSuffixes(lower);
+  // Хэрэв peelCyrillicSuffixes нь богино үйл үг/үндэс дээр буруу дагавар салгасан бол (жишээ: бичгээ -> бич + гээ)
+  // @gege-mn/gege-converter-ийн баттай толины шинжилгээг (lexicon) шалгаж засна (жишээ: бичгээ -> ᠪᠢᠴᠢᠭ ᠢᠶᠡᠨ)
+  if (stemMatch && suffixes.length === 1 && suffixes[0].category === 'possessive' && /^[гх]/.test(suffixes[0].cyrillic)) {
+    const gegeProbe = gegeAnalyze(coreWord)?.[0]?.candidates?.find((c) => c.provenance === 'lexicon' && c.script);
+    if (gegeProbe && gegeProbe.segmentation?.stem && gegeProbe.segmentation.stem.toLowerCase() !== stem) {
+      stemMatch = null;
+    }
+  }
   const entry = stemMatch?.entry || null;
   const harmony = entry?.harmony || getEffectiveHarmony(stem);
 
@@ -871,6 +930,9 @@ export function analyzeTraditionalWord(rawToken) {
         return { entry: hit, isIrregular: irregularsMap.has(hit.cyrillic.toLowerCase()), hadObliqueN: true };
       }
     } else {
+      if (dMap.has(key) && dMap.get(key).cyrillic.endsWith('н')) {
+        return { entry: dMap.get(key), isIrregular: false, hadObliqueN: false };
+      }
       if (oblMap.has(key)) {
         const hit = oblMap.get(key);
         return { entry: hit, isIrregular: irregularsMap.has(hit.cyrillic.toLowerCase()), hadObliqueN: true };
@@ -895,12 +957,21 @@ export function analyzeTraditionalWord(rawToken) {
     lookupTradMaps(rootTradRaw, tradIrregularsMap, tradDictMap, obliqueTradMap) ||
     lookupTradMaps(visKey, tradIrregularsVisualMap, tradDictVisualMap, obliqueTradVisualMap);
 
+  // 1. Бүтэн үг + нөхцөл нь үндсэн толиор задлагдаагүй үед 38,000+ корпусын/толины сангаас шууд авна
+  const exactFullReverse = !found ? reverseLexiconMap.get(coreWord) || null : null;
+
+  // Толь дахь үг биш бол 38K+ reverseLexicon-ийг эхэлж шалгана (ж: бадарсан, нэгдсэн, баянбүрд, ногоорон, аваачаад, чамайг)
+  const rootReverse =
+    !exactFullReverse && !found
+      ? reverseLexiconMap.get(rootTradRaw) || reverseVisualMap.get(visKey) || null
+      : null;
+
   let entry = found?.entry || null;
   let isIrregular = found?.isIrregular || false;
   let hadObliqueN = found?.hadObliqueN || false;
   let joinedVerbMatch = null;
 
-  if (!found) {
+  if (!exactFullReverse && !found && !rootReverse) {
     joinedVerbMatch = peelTraditionalJoinedSuffix(rootTradRaw, lookupTradMaps);
     if (joinedVerbMatch?.stemMatch) {
       entry = joinedVerbMatch.stemMatch.entry;
@@ -915,12 +986,6 @@ export function analyzeTraditionalWord(rawToken) {
     : null;
 
   const rootTradForStem = joinedVerbMatch ? joinedVerbMatch.stemTrad : rootTradRaw;
-  const exactFullReverse =
-    !found && !joinedVerbMatch ? reverseLexiconMap.get(coreWord) : null;
-  const rootReverse =
-    !entry && !joinedVerbMatch
-      ? reverseLexiconMap.get(rootTradRaw) || reverseVisualMap.get(visKey)
-      : null;
   const rootCyrillic = entry
     ? entry.cyrillic
     : exactFullReverse || rootReverse || traditionalToCyrillicRuleBased(rootTradForStem);
@@ -1116,7 +1181,17 @@ function joinCyrillicVerbSuffix(stemCyr, kind, vowelRow) {
   const longV = v + v;
   const endsVowel = /[аэиоөуүяёею]$/i.test(stemCyr);
   const endsLongOrDiph = /(?:аа|ээ|оо|өө|уу|үү|ай|эй|ой|өй|уй|үй|ий)$/i.test(stemCyr);
-  const stemBase = stemCyr.replace(/ь$/i, 'и');
+  let stemBase = stemCyr.replace(/ь$/i, 'и');
+
+  // Үйл үгийн балархай эгшиг гээх (жишээ: бадара+сан->бадарсан, үлэдэ+сэн->үлдсэн, нэрэлэ+х->нэрлэх)
+  if (['san', 'saar', 'aad', 'n', 'laa', 'dag', 'val', 'tal', 'j'].includes(kind)) {
+    if (stemBase.length >= 4 && /[бвгджзклмнпрстхцчш][аэоөи]$/.test(stemBase) && !endsLongOrDiph) {
+      const trimmed = stemBase.slice(0, -1);
+      if (/[аэоөуүияеёю]/.test(trimmed)) {
+        stemBase = trimmed;
+      }
+    }
+  }
 
   let suf = '';
   switch (kind) {
@@ -1127,7 +1202,7 @@ function joinCyrillicVerbSuffix(stemCyr, kind, vowelRow) {
       suf = `с${longV}р`;
       break;
     case 'jee':
-      suf = /[вгдлмнр]$/i.test(stemCyr) ? 'жээ' : 'чээ';
+      suf = /[вгдлмнр]$/i.test(stemBase) ? 'жээ' : 'чээ';
       break;
     case 'aad':
       suf = (endsLongOrDiph ? 'г' : '') + `${longV}д`;
@@ -1142,7 +1217,7 @@ function joinCyrillicVerbSuffix(stemCyr, kind, vowelRow) {
       suf = `д${v}г`;
       break;
     case 'n':
-      suf = (endsVowel ? '' : v) + `н${v}`;
+      suf = (/[аэиоөуүяёею]$/i.test(stemBase) || /[чшжрлмнвбгдтсзц]$/.test(stemBase) ? '' : v) + `н${v}`;
       break;
     case 'laa':
       suf = `л${longV}`;
@@ -1164,7 +1239,7 @@ function joinCyrillicVerbSuffix(stemCyr, kind, vowelRow) {
       }
       break;
     case 'j':
-      suf = /[рвг]$/i.test(stemCyr) && stemCyr !== 'ир' ? 'ч' : 'ж';
+      suf = /[рвг]$/i.test(stemBase) && stemBase !== 'ир' ? 'ч' : 'ж';
       break;
     case 'v':
       suf = 'в';
@@ -1173,19 +1248,83 @@ function joinCyrillicVerbSuffix(stemCyr, kind, vowelRow) {
       suf = v === 'а' || v === 'о' ? 'чууд' : 'чүүд';
       break;
     case 'plural_d':
-      suf = (stemCyr.endsWith('ч') ? 'и' : '') + 'д';
+      suf = (stemBase.endsWith('ч') ? 'и' : '') + 'д';
       break;
     case 'converb_n':
-      suf = (endsVowel ? '' : v) + 'н';
+      suf = (/[аэиоөуүяёею]$/i.test(stemBase) ? '' : v) + 'н';
       break;
     default:
       suf = '';
   }
 
+  const joined = (stemBase + suf).replace(/([аэоөуү])\1{2,}/g, '$1$1');
   return {
-    joinedCyrillic: stemBase + suf,
+    joinedCyrillic: joined,
     suffixCyrillic: suf,
   };
+}
+
+// Эгшиг гээгдэх ёс (Монгол кирилл зөв бичгийн дүрэм: аймаг->аймг, газар->газр, эцэг->эцг, нүүдэл->нүүдл, учир->учр, байсан->байсн)
+const NO_ELISION_STEMS = new Set([
+  'уул', 'монгол', 'санал', 'хаан', 'сум', 'хэлбэр', 'ном', 'гэр', 'гар', 'мод', 'гол',
+  'зам', 'цаг', 'жил', 'сар', 'нар', 'өдөр', 'гавьяа', 'хонгор', 'загал', 'буурал',
+  'баян', 'богд', 'олонх', 'сэтгэл', 'итгэл', 'мэдлэг', 'сургууль', 'байгаль',
+  'улаан', 'цагаан', 'ногоон', 'сайхан', 'дулаан', 'халуун', 'хүйтэн', 'амьтан',
+  'улс', 'тал', 'ард', 'өвгөн', 'байшин', 'хүмүүс', 'оронгуут',
+]);
+const EXPLICIT_ELISION_MAP = new Map([
+  ['аймаг', 'аймг'],
+  ['газар', 'газр'],
+  ['эцэг', 'эцг'],
+  ['нүүдэл', 'нүүдл'],
+  ['учир', 'учр'],
+  ['манхан', 'манхн'],
+  ['байсан', 'байсн'],
+  ['ажил', 'ажл'],
+  ['цэцэг', 'цэцг'],
+  ['нөхөр', 'нөхр'],
+  ['орон', 'орн'],
+  ['хүүхэд', 'хүүхд'],
+  ['олон', 'олн'],
+  ['эртэн', 'эртн'],
+  ['баатар', 'баатр'],
+  ['нутаг', 'нутг'],
+  ['бичиг', 'бичг'],
+  ['түмэн', 'түмн'],
+  ['эрдэм', 'эрдм'],
+  ['өдөр', 'өдр'],
+  ['өвөл', 'өвл'],
+  ['хавар', 'хавр'],
+  ['намар', 'намр'],
+  ['мөрөн', 'мөрн'],
+  ['усан', 'усн'],
+  ['наран', 'нарн'],
+  ['модон', 'модн'],
+  ['зөөлөн', 'зөөлн'],
+  ['бүрэн', 'бүрн'],
+  ['сайхан', 'сайхн'],
+  ['алтан', 'алтн'],
+  ['хотод', 'хотд'],
+]);
+const SEVEN_CONSONANTS = 'мннглбвр';
+
+function elideFleetingVowel(stem, suffixStartsWithVowel = true) {
+  if (!stem || !suffixStartsWithVowel) return stem;
+  if (/ь$/i.test(stem)) return stem.slice(0, -1) + 'и';
+  const lower = stem.toLowerCase();
+  if (EXPLICIT_ELISION_MAP.has(lower)) return EXPLICIT_ELISION_MAP.get(lower);
+  if (NO_ELISION_STEMS.has(lower) || lower.length < 4) return stem;
+
+  // Ерөнхий 7+2 эгшиг гээгдэх ёс: ...V + C1 + shortV + C2 (жишээ: авдар -> авдр, бэлэг -> бэлг, тугал -> тугл)
+  const m = lower.match(/^(.+[аэиоөуүяеёю])([бвгджзклмнпрстхцчш])([аэиоөуү])([бвгджзклмнпрстхцчш])$/);
+  if (m) {
+    const [, prefix, c1, , c2] = m;
+    // 2 дараалсан урт эгшигтэй эсвэл ижил гийгүүлэгч давхцахгүй, C1 эсвэл C2 нь 7 гийгүүлэгчийн нэг байвал гээнэ
+    if (c1 !== c2 && (SEVEN_CONSONANTS.includes(c1) || SEVEN_CONSONANTS.includes(c2))) {
+      return prefix + c1 + c2;
+    }
+  }
+  return stem;
 }
 
 /**
@@ -1201,17 +1340,19 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
   const endsLongVowel = /(?:аа|ээ|оо|өө|уу|үү)$/i.test(currentCyr);
   const endsSoft = /ь$/i.test(currentCyr);
 
-  const attachRoot = (stem) => {
-    if (endsSoft) return stem.slice(0, -1) + 'и';
-    if (stem === 'аймаг') return 'аймг';
-    return stem;
-  };
+  const attachRoot = (stem, suffixStartsWithVowel = true) =>
+    elideFleetingVowel(stem, suffixStartsWithVowel);
 
   // Харьяалах (-у/-ү, -ун/-үн, -йин, -ин)
   if (sTrad === '\u1824' || sTrad === '\u1826') {
-    const suf = isMasc ? (useFleetingN ? 'ны' : 'ын') : (useFleetingN ? 'ний' : 'ийн');
+    const endsN = currentCyr.toLowerCase().endsWith('н');
+    const suf = endsN
+      ? (isMasc ? 'ы' : 'ий')
+      : isMasc
+        ? (useFleetingN ? 'ны' : 'ын')
+        : (useFleetingN ? 'ний' : 'ийн');
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: attachRoot(currentCyr, !suf.startsWith('н')) + suf,
       suffixCyrillic: suf,
       label: 'Харьяалахын тийн ялгал',
       explanation: '«н»-ийн дараа салж бичигддэг «-у/-ү» нөхцөл.',
@@ -1220,7 +1361,7 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
   if (sTrad === '\u1824\u1828' || sTrad === '\u1826\u1828') {
     const suf = endsSoft || /[жчшгк]$/i.test(currentCyr) ? 'ийн' : isMasc ? 'ын' : 'ийн';
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: attachRoot(currentCyr, true) + suf,
       suffixCyrillic: suf,
       label: 'Харьяалахын тийн ялгал',
       explanation: 'Гийгүүлэгчийн дараа салж бичигддэг «-ун/-үн» нөхцөл.',
@@ -1238,7 +1379,7 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
       suf = isMasc ? 'ын' : 'ийн';
     }
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: attachRoot(currentCyr, !suf.startsWith('г') && suf !== 'н') + suf,
       suffixCyrillic: suf,
       label: 'Харьяалахын тийн ялгал',
       explanation: 'Салж бичигддэг харьяалахын «-йин/-ин» нөхцөл.',
@@ -1249,16 +1390,24 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
   if (sTrad === '\u1822') {
     const suf = endsSoft || /[жчшгк]$/i.test(currentCyr) ? 'ийг' : isMasc ? 'ыг' : 'ийг';
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: attachRoot(currentCyr, true) + suf,
       suffixCyrillic: suf,
       label: 'Заахын тийн ялгал',
       explanation: 'Гийгүүлэгчийн дараах заахын тийн ялгал «-и».',
     };
   }
   if (sTrad === '\u1836\u1822') {
-    const suf = endsVowel || endsSoft ? 'г' : /[жчшгк]$/i.test(currentCyr) ? 'ийг' : isMasc ? 'ыг' : 'ийг';
+    if (endsSoft) {
+      return {
+        joinedCyrillic: attachRoot(currentCyr, true) + 'йг',
+        suffixCyrillic: 'ийг',
+        label: 'Заахын тийн ялгал',
+        explanation: 'Зөөлөрсөн гийгүүлэгчийн дараах заахын тийн ялгал «-йи» (-ийг).',
+      };
+    }
+    const suf = endsVowel ? 'г' : /[жчшгк]$/i.test(currentCyr) ? 'ийг' : isMasc ? 'ыг' : 'ийг';
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: attachRoot(currentCyr, suf !== 'г') + suf,
       suffixCyrillic: suf,
       label: 'Заахын тийн ялгал',
       explanation: 'Эгшгийн дараах заахын тийн ялгал «-йи».',
@@ -1270,13 +1419,13 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
     let suf;
     if (useFleetingN && !currentCyr.endsWith('н')) {
       suf = 'нд';
-    } else if (endsVowel || /[мнлйнг]$/i.test(currentCyr)) {
+    } else if (endsVowel || /[мнлйнгр]$/i.test(currentCyr)) {
       suf = 'д';
     } else {
       suf = v + 'д';
     }
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: attachRoot(currentCyr, /^[аэоө]/.test(suf)) + suf,
       suffixCyrillic: suf,
       label: 'Өгөх оршихын тийн ялгал',
       explanation: 'Өгөх оршихын «-ду/-дү» нөхцөл.',
@@ -1285,7 +1434,7 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
   if (sTrad === '\u1832\u1824' || sTrad === '\u1832\u1826') {
     const suf = /[вгкпрс]$/i.test(currentCyr) && !/(ард|од|мод)$/i.test(currentCyr) ? 'т' : v + 'д';
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: attachRoot(currentCyr, /^[аэоө]/.test(suf)) + suf,
       suffixCyrillic: suf,
       label: 'Өгөх оршихын тийн ялгал',
       explanation: 'Өгөх оршихын «-ту/-тү» нөхцөл.',
@@ -1342,8 +1491,10 @@ function mapTraditionalSuffixToCyrillic(sTradRaw, currentCyr, harmony, vowelRow,
   if (sTrad === '\u182A\u1820\u1828' || sTrad === '\u182A\u1821\u1828' || sTrad === '\u1822\u1836\u1820\u1828' || sTrad === '\u1822\u1836\u1821\u1828') {
     const pre = (endsVowel && !currentCyr.endsWith('н')) ? 'г' : '';
     const suf = pre + longV;
+    // Өмнө нь тийн ялгал (-д/-т/-нд/-аас/-тай) залгасан үгэн дээр үндсийн эгшиг дахин гээхгүй (ж: түмэнд + ээ = түмэндээ)
+    const alreadyInflected = /(?:нд|д|т|аас|ээс|оос|өөс|тай|тэй|той)$/i.test(currentCyr);
     return {
-      joinedCyrillic: attachRoot(currentCyr) + suf,
+      joinedCyrillic: (alreadyInflected ? currentCyr : attachRoot(currentCyr, pre === '')) + suf,
       suffixCyrillic: suf,
       label: 'Эзэнд хамаатуулах нөхцөл',
       explanation: 'Эзэнд хамаатуулах «-бан/-бэн» буюу «-ийан/-ийэн».',
@@ -1494,13 +1645,16 @@ export function translateText(text, direction = 'cyr-to-trad', options = {}) {
     return { outputText: '', galigText: '', tokens: [] };
   }
 
-  // Монгол бичиг -> Кирилл үед салсан нөхцөлийн өмнөх жирийн зайг NNBSP (\u202F) болгон жигдрүүлнэ
+  // Монгол бичиг -> Кирилл үед салсан нөхцөлийн өмнөх жирийн зайг NNBSP (\u202F) болгон жигдрүүлнэ,
+  // мөн наалдаж бичигдсэн  ᠲᠦᠨᠢ /  ᠳᠦᠨᠢ ->  ᠲᠦ ᠨᠢ болгож салгана
   const normalizedInput =
     direction === 'trad-to-cyr'
-      ? text.replace(
-          /[ \t]+((?:[\u180B-\u180F]*)(?:ᠤᠨ|ᠦᠨ|ᠶᠢᠨ|ᠢᠨ|ᠤ|ᠦ|ᠳᠤ|ᠳᠦ|ᠲᠤ|ᠲᠦ|ᠠᠴᠠ|ᠡᠴᠡ|ᠪᠠᠷ|ᠪᠡᠷ|ᠢᠶᠠᠷ|ᠢᠶᠡᠷ|ᠲᠠᠢ|ᠲᠡᠢ|ᠢᠶᠠᠨ|ᠢᠶᠡᠨ|ᠪᠠᠨ|ᠪᠡᠨ|ᠤᠳ|ᠦᠳ|ᠨᠢ|ᠮᠢᠨᠢ|ᠴᠢᠨᠢ|ᠤᠤ|ᠦᠦ|ᠪᠡ|ᠬᠢ|ᠴᠤ|ᠴᠦ)(?=[\u1802\u1803\u1804\u1805 \t\r\n.,?!]|$))/g,
-          `${NNBSP}$1`
-        )
+      ? text
+          .replace(/\u202F(ᠲᠦ|ᠳᠦ|ᠲᠤ|ᠳᠤ)ᠨᠢ(?=[\u1802\u1803 \t\r\n.,?!]|$)/g, `${NNBSP}$1${NNBSP}ᠨᠢ`)
+          .replace(
+            /[ \t]+((?:[\u180B-\u180F]*)(?:ᠤᠨ|ᠦᠨ|ᠶᠢᠨ|ᠢᠨ|ᠤ|ᠦ|ᠳᠤ|ᠳᠦ|ᠲᠤ|ᠲᠦ|ᠠᠴᠠ|ᠡᠴᠡ|ᠪᠠᠷ|ᠪᠡᠷ|ᠢᠶᠠᠷ|ᠢᠶᠡᠷ|ᠲᠠᠢ|ᠲᠡᠢ|ᠢᠶᠠᠨ|ᠢᠶᠡᠨ|ᠪᠠᠨ|ᠪᠡᠨ|ᠤᠳ|ᠦᠳ|ᠨᠢ|ᠮᠢᠨᠢ|ᠴᠢᠨᠢ|ᠤᠤ|ᠦᠦ|ᠪᠡ|ᠬᠢ|ᠴᠤ|ᠴᠦ)(?=[\u1802\u1803\u1804\u1805 \t\r\n.,?!]|$))/g,
+            `${NNBSP}$1`
+          )
       : text;
 
   const rawParts = normalizedInput.split(/([ \t\r\n]+)/);

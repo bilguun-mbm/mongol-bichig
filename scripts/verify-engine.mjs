@@ -16,6 +16,7 @@ import {
   postprocessMongolianText,
 } from '../src/ocr/postprocess.js';
 import { decodeCtcLogits, extractWordStrokeStructure } from '../src/ocr/onnxEngine.js';
+import { createOcrVocabContext, decodeCtcBeamSearch } from '../src/ocr/ctcBeamDecoder.js';
 import { verifyAndDeGaligOcr } from '../src/ocr/ocrVerifier.js';
 import { formatMongolForDisplay } from '../src/utils/fontClass.js';
 import { numberToMongolianWords } from '../src/engine/numbers.js';
@@ -423,6 +424,56 @@ check('OCR post-processing, charset.json & CTC greedy decoder', () => {
   const decoded = decodeCtcLogits(logits, [5, 1, numClasses], charset);
   assert.equal(decoded.text, 'ᠨᠣᠮ');
   assert.ok(decoded.confidence >= 95);
+
+  // CTC Prefix Beam Search + 92K vocab sanity test
+  const vocabCtx = createOcrVocabContext({
+    tradBuckets: { 10: 'ᠨᠣᠮ ᠮᠣᠩᠭᠤᠯ ᠬᠠᠭᠠᠨ' },
+    cyrValid: 'ном монгол хаан',
+    cyrBigrams: ['чингис хаан'],
+  });
+  const beamDecoded = decodeCtcBeamSearch(logits, [5, 1, numClasses], charset, vocabCtx);
+  assert.equal(beamDecoded.text, 'ᠨᠣᠮ');
+  assert.ok(beamDecoded.confidence >= 95);
+});
+
+// 6f-2. Залруулсан Cyr↔Trad орчуулга ба автомат AI цэвэрлэгчийн регресс тестүүд
+check('Cyr↔Trad orthography fixes (fleeting vowels, labial harmony, б/в, -н genitive) & auto AI audit', () => {
+  // Cyr -> Trad fixes
+  assert.equal(translateText('бичгээ', 'cyr-to-trad').outputText, `ᠪᠢᠴᠢᠭ${NNBSP}ᠢᠶᠡᠨ`);
+  assert.equal(translateText('мэдлэгээ', 'cyr-to-trad').outputText, `ᠮᠡᠳᠡᠯᠭᠡ${NNBSP}ᠪᠡᠨ`);
+  assert.equal(translateText('орны', 'cyr-to-trad').outputText, `ᠣᠷᠤᠨ${NNBSP}ᠤ`);
+  assert.equal(translateText('сургуулиасаа', 'cyr-to-trad').outputText, `ᠰᠤᠷᠭᠠᠭᠤᠯᠢ${NNBSP}ᠠᠴᠠ${NNBSP}ᠪᠠᠨ`);
+
+  // Trad -> Cyr fixes
+  assert.equal(translateText(`ᠬᠠᠭᠠᠨ${NNBSP}ᠤ`, 'trad-to-cyr').outputText, 'хааны');
+  assert.equal(translateText(`ᠭᠠᠵᠠᠷ${NNBSP}ᠢ`, 'trad-to-cyr').outputText, 'газрыг');
+  assert.equal(translateText(`ᠭᠠᠵᠠᠷ${NNBSP}ᠢᠶᠠᠷ`, 'trad-to-cyr').outputText, 'газраар');
+  assert.equal(translateText(`ᠡᠴᠢᠭᠡ${NNBSP}ᠶᠢᠨ`, 'trad-to-cyr').outputText, 'эцгийн');
+  assert.equal(translateText(`ᠨᠢᠭᠦᠳᠡᠯ${NNBSP}ᠦᠨ`, 'trad-to-cyr').outputText, 'нүүдлийн');
+  assert.equal(translateText('ᠳᠠᠯᠪᠠᠭ᠎ᠠ', 'trad-to-cyr').outputText, 'далбаа');
+  assert.equal(translateText('ᠬᠣᠯᠪᠣᠭᠠᠨ', 'trad-to-cyr').outputText, 'холбоон');
+  assert.equal(translateText('ᠪᠠᠶᠠᠨᠪᠦᠷᠢᠳᠦ', 'trad-to-cyr').outputText, 'баянбүрд');
+  assert.equal(translateText('ᠨᠣᠭᠣᠭᠠᠷᠠᠨ', 'trad-to-cyr').outputText, 'ногоорон');
+  assert.equal(translateText('ᠰᠡᠪᠡᠷᠡᠢ', 'trad-to-cyr').outputText, 'сэврэй');
+  assert.equal(translateText('ᠵᠠᠯᠭᠠᠭ᠎ᠠ', 'trad-to-cyr').outputText, 'залгаа');
+  assert.equal(translateText('ᠣᠳᠣ', 'trad-to-cyr').outputText, 'одоо');
+  assert.equal(translateText('ᠤᠳᠬᠠᠨ', 'trad-to-cyr').outputText, 'удган');
+  assert.equal(translateText('ᠠᠪᠠᠴᠢᠭᠠᠳ', 'trad-to-cyr').outputText, 'аваачаад');
+  assert.equal(translateText('ᠪᠠᠳᠠᠷᠠᠭᠰᠠᠨ', 'trad-to-cyr').outputText, 'бадарсан');
+  assert.equal(translateText('ᠦᠯᠡᠳᠡᠭᠰᠡᠨ', 'trad-to-cyr').outputText, 'үлдсэн');
+  assert.equal(translateText('ᠪᠢᠴᠢᠨ᠎ᠡ', 'trad-to-cyr').outputText, 'бичнэ');
+  assert.equal(translateText('ᠨᠢᠭᠡᠳᠦᠭᠰᠡᠨ', 'trad-to-cyr').outputText, 'нэгдсэн');
+  assert.equal(translateText('ᠴᠢᠮᠠᠶᠢ', 'trad-to-cyr').outputText, 'чамайг');
+  assert.equal(translateText(`ᠠᠷᠤ${NNBSP}ᠳᠤ`, 'trad-to-cyr').outputText, 'ард');
+  assert.equal(translateText(`ᠭᠣᠪᠢ${NNBSP}ᠶᠢ`, 'trad-to-cyr').outputText, 'говийг');
+  assert.equal(translateText(`ᠲᠦᠮᠡᠨ${NNBSP}ᠳᠦ${NNBSP}ᠪᠡᠨ`, 'trad-to-cyr').outputText, 'түмэндээ');
+  assert.equal(translateText(`ᠬᠥᠪᠰᠦᠭᠦᠯ${NNBSP}ᠦᠨ`, 'trad-to-cyr').outputText, 'хөвсгөлийн');
+
+  // Auto AI audit metadata (validWordRatio & unknownWords)
+  const cleanRes = cleanOcrWithLinguisticAi('ᠮᠣᠩᠭᠤᠯ ᠤᠯᠤᠰ ᠤᠨ ᠲᠡᠦᠬᠡ ᠪᠠ ᠰᠣᠶᠤᠯ');
+  assert.equal(cleanRes.ok, true);
+  assert.equal(cleanRes.verificationAudit?.validWordRatio, 100);
+  assert.deepEqual(cleanRes.verificationAudit?.unknownWords, []);
 });
 
 // 6g. Галигтан брэнд, Дашцэдэн хасалт, гар цэвэрлэлт ба үндсэн компонентууд
